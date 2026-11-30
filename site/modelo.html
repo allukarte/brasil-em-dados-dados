@@ -1410,9 +1410,11 @@ if(!/^\/?$/.test(location.pathname)){var s=document.createElement("style");s.tex
 
     // Programas sociais
     var mesP = (bf && bf.mes) || (bpc && bpc.mes);
+    var mesDif = bf && bpc && bf.mes && bpc.mes && bf.mes !== bpc.mes;
+    var mesPTxt = mesDif ? "Bolsa Família " + mesRef(bf.mes) + " · BPC " + mesRef(bpc.mes) : (mesP ? mesRef(mesP) : "");
     function prog(p) { return p ? moeda(p.valor) : null; }
-    function benef(p) { return p ? fmtNum.format(p.beneficiarios || 0) + " beneficiários" : ""; }
-    h += grupo(REGIOES.CO.cor, "Programas sociais", (mesP ? mesRef(mesP) + " · " : "") + "não entram no total recebido",
+    function benef(p) { return p ? fmtNum.format(p.beneficiarios || 0) + " beneficiários" + (mesDif && p.mes ? " · " + mesRef(p.mes) : "") : ""; }
+    h += grupo(REGIOES.CO.cor, "Programas sociais", (mesPTxt ? mesPTxt + " · " : "") + "não entram no total recebido",
       linha("Bolsa Família", prog(bf), benef(bf)) +
       linha("BPC (Benefício de Prestação Continuada)", prog(bpc), benef(bpc)) +
       ((bf || bpc) ? '<details class="bd-escolas bd-mais"><summary>Entenda os programas sociais</summary>' +
@@ -1428,7 +1430,7 @@ if(!/^\/?$/.test(location.pathname)){var s=document.createElement("style");s.tex
     h += situacao([
       ["Fundeb, FPM e demais transferências da União", "Tesouro Nacional", perT, dUF ? dataDia(dUF.atualizado_em) : ""],
       ["PDDE, merenda, Salário-Educação, transporte escolar, saúde e assistência social", "Portal da Transparência", pUF ? periodo(pUF) : "", pUF ? dataDia(pUF.atualizado_em) : ""],
-      ["Bolsa Família e BPC", "Portal da Transparência", mesP ? mesRef(mesP) : "", dUF ? dataDia(dUF.atualizado_em) : ""],
+      ["Bolsa Família e BPC", "Portal da Transparência", mesPTxt, dUF ? dataDia(dUF.atualizado_em) : ""],
       ["Alunos da rede municipal (base do Fundeb)", "FNDE", f && fUF && fUF.ano ? "matrículas usadas no Fundeb de " + fUF.ano : "", fUF ? dataDia(fUF.atualizado_em) : ""],
       ["Convênios e obras federais", "Portal da Transparência", cUF && cUF.arquivo_de ? "situação em " + dataDia(cUF.arquivo_de) : "", cUF ? dataDia(cUF.atualizado_em) : ""]
     ]);
@@ -1470,7 +1472,7 @@ if(!/^\/?$/.test(location.pathname)){var s=document.createElement("style");s.tex
       if (cortado) r += '<p class="bd-resumo-nota">O total usa ' + perTot + ", os meses que todas as fontes já publicaram. Alguns blocos do extrato já mostram um mês a mais.</p>";
       if (bf || bpc) {
         var soma = (bf ? bf.valor : 0) + (bpc ? bpc.valor : 0);
-        r += '<p class="bd-resumo-nota">Em ' + mesRef(mesP) + ", Bolsa Família e BPC somaram <b style=\"color:#fff\">" + curto(soma) + "</b>, pagos direto aos moradores. Esse valor não entra no total acima.</p>";
+        r += '<p class="bd-resumo-nota">' + (mesDif ? "Bolsa Família (" + mesRef(bf.mes) + ") e BPC (" + mesRef(bpc.mes) + ")" : "Em " + mesRef(mesP) + ", Bolsa Família e BPC") + " somaram <b style=\"color:#fff\">" + curto(soma) + "</b>, pagos direto aos moradores. Esse valor não entra no total acima.</p>";
       }
       if (cv && cv.qtd) {
         r += '<p class="bd-resumo-nota">Os convênios e obras federais não estão somados neste total, porque são pagos aos poucos, ao longo de vários anos. Eles aparecem no bloco próprio, no extrato.</p>';
