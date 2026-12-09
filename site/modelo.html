@@ -1211,7 +1211,7 @@ if(!/^\/?$/.test(location.pathname)){var s=document.createElement("style");s.tex
   function desenharExtrato(e, m, d, dUF, p, pUF, f, fUF, cv, cUF) {
     var reg = REGIOES[e.reg], oficial = !!d;
     d = d || {};
-    var t = d.transferencias, bf = d.bolsa_familia, bpc = d.bpc;
+    var t = d.transferencias, bf = d.bolsa_familia, bpc = d.bpc, pdm = d.pe_de_meia;
     var capital = normalizar(m.nome) === normalizar(e.capital);
     // Último mês do Tesouro buscado antes de fechar (falta parcela): avisa e não compara com o ano anterior
     var inc = !!(t && t.ultimo_mes_incompleto && t.mes_final), mesInc = inc ? MESES[t.mes_final - 1] : "";
@@ -1417,11 +1417,13 @@ if(!/^\/?$/.test(location.pathname)){var s=document.createElement("style");s.tex
     h += grupo(REGIOES.CO.cor, "Programas sociais", (mesPTxt ? mesPTxt + " · " : "") + "não entram no total recebido",
       linha("Bolsa Família", prog(bf), benef(bf)) +
       linha("BPC (Benefício de Prestação Continuada)", prog(bpc), benef(bpc)) +
-      ((bf || bpc) ? '<details class="bd-escolas bd-mais"><summary>Entenda os programas sociais</summary>' +
+      (pdm ? linha("Pé-de-Meia", pdm.valor > 0 ? moeda(pdm.valor) : "Nenhuma parcela", (pdm.valor > 0 ? fmtNum.format(pdm.beneficiarios || 0) + " estudantes do ensino médio" : "paga a estudantes da cidade") + (pdm.mes && pdm.mes !== mesP ? " · " + mesRef(pdm.mes) : "")) : "") +
+      ((bf || bpc || pdm) ? '<details class="bd-escolas bd-mais"><summary>Entenda os programas sociais</summary>' +
         "<p><b>Bolsa Família:</b> dinheiro pago todo mês pelo governo federal direto às famílias de baixa renda inscritas no Cadastro Único, com cartão ou conta da Caixa. O valor mostrado é o total pago às famílias da cidade no mês.</p>" +
         "<p><b>BPC:</b> um salário mínimo por mês, pago pelo INSS a idosos com 65 anos ou mais e a pessoas com deficiência de baixa renda. Não é aposentadoria e não exige contribuição.</p>" +
+        (pdm ? "<p><b>Pé-de-Meia:</b> poupança do Ministério da Educação para estudantes do ensino médio da rede pública inscritos no Cadastro Único. O dinheiro é depositado em conta da Caixa em nome do estudante, em parcelas pela matrícula, pela frequência, pela conclusão de cada ano e pelo Enem. Por isso há meses com mais parcelas e meses com menos. O valor mostrado é o total das parcelas pagas aos estudantes da cidade no mês.</p>" : "") +
         "<p>Esses valores <b>não entram no total recebido</b> porque vão direto para os moradores, sem passar pelo caixa da prefeitura. O trabalho da prefeitura com o Cadastro Único aparece em Assistência social.</p></details>" : "") +
-      '<div class="bd-linha"><dt>Pé-de-Meia, Farmácia Popular e Minha Casa, Minha Vida</dt><dd class="bd-sem">Em breve</dd></div>');
+      '<div class="bd-linha"><dt>' + (pdm ? "Farmácia Popular e Minha Casa, Minha Vida" : "Pé-de-Meia, Farmácia Popular e Minha Casa, Minha Vida") + '</dt><dd class="bd-sem">Em breve</dd></div>');
 
     if (t) h += '<details class="bd-escolas bd-mais bd-calc"><summary>Como o total recebido é calculado</summary>' +
       "<p><b>Entra no total:</b> Fundeb, PDDE (inclusive o que vai direto para as escolas), merenda, Salário-Educação, transporte escolar e outros programas do MEC e do FNDE (Educação); o dinheiro do SUS enviado ao fundo municipal de saúde (Saúde); o dinheiro do fundo nacional enviado ao fundo municipal de assistência social (Assistência social); e FPM, royalties, ITR, CIDE e demais transferências da União.</p>" +
@@ -1431,12 +1433,13 @@ if(!/^\/?$/.test(location.pathname)){var s=document.createElement("style");s.tex
       ["Fundeb, FPM e demais transferências da União", "Tesouro Nacional", perT, dUF ? dataDia(dUF.atualizado_em) : ""],
       ["PDDE, merenda, Salário-Educação, transporte escolar, saúde e assistência social", "Portal da Transparência", pUF ? periodo(pUF) : "", pUF ? dataDia(pUF.atualizado_em) : ""],
       ["Bolsa Família e BPC", "Portal da Transparência", mesPTxt, dUF ? dataDia(dUF.atualizado_em) : ""],
+      pdm ? ["Pé-de-Meia", "Portal da Transparência", pdm.mes ? mesRef(pdm.mes) : "", dUF ? dataDia(dUF.atualizado_em) : ""] : null,
       ["Alunos da rede municipal (base do Fundeb)", "FNDE", f && fUF && fUF.ano ? "matrículas usadas no Fundeb de " + fUF.ano : "", fUF ? dataDia(fUF.atualizado_em) : ""],
       ["Convênios e obras federais", "Portal da Transparência", cUF && cUF.arquivo_de ? "situação em " + dataDia(cUF.arquivo_de) : "", cUF ? dataDia(cUF.atualizado_em) : ""]
     ]);
     h += '<p class="bd-fontes">Fontes: ' + linkFonte(TESOURO, "Tesouro Nacional") + " (transferências e Fundeb), " +
       linkFonte(FNDE, "FNDE") + " (alunos considerados no Fundeb" + (fUF && fUF.ano ? " " + fUF.ano : "") + ") e " +
-      linkFonte(PORTAL, "Portal da Transparência") + " (PDDE, merenda, Salário-Educação, transporte escolar, saúde, assistência social, Bolsa Família e BPC). " +
+      linkFonte(PORTAL, "Portal da Transparência") + " (PDDE, merenda, Salário-Educação, transporte escolar, saúde, assistência social, Bolsa Família" + (pdm ? ", BPC e Pé-de-Meia" : " e BPC") + "). " +
       linkFonte("https://cidades.ibge.gov.br/", "Ver a cidade no IBGE") + "</p>";
     h += "</article>";
 

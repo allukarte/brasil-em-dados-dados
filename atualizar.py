@@ -56,6 +56,7 @@ PORTAL = "https://api.portaldatransparencia.gov.br/api-de-dados"
 PROGRAMAS = {
     "bolsa_familia": ["novo-bolsa-familia-por-municipio", "bolsa-familia-por-municipio"],
     "bpc": ["bpc-por-municipio"],
+    "pe_de_meia": ["pe-de-meia-por-municipio"],
 }
 
 PAUSA_PORTAL = 0.75   # segundos entre consultas (≈ 80 por minuto; o limite do Portal é 90)
@@ -2076,7 +2077,7 @@ def main():
     referencias = {}
     if usar_portal:
         if not chave:
-            log("Portal: segredo PORTAL_CHAVE não configurado — Bolsa Família e BPC ficarão de fora.")
+            log("Portal: segredo PORTAL_CHAVE não configurado — Bolsa Família, BPC e Pé-de-Meia ficarão de fora.")
         else:
             for programa in PROGRAMAS:
                 referencias[programa] = descobrir_mes(programa, chave)
@@ -2097,6 +2098,7 @@ def main():
             "transferencias": "Tesouro Nacional — Transferências Constitucionais",
             "bolsa_familia": "Portal da Transparência (CGU)",
             "bpc": "Portal da Transparência (CGU)",
+            "pe_de_meia": "Portal da Transparência (CGU)",
             "municipios": "IBGE",
         }
         gravar_arquivo(uf, dados)
