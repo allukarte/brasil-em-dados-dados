@@ -201,7 +201,7 @@ if(!/^\/?$/.test(location.pathname)){var s=document.createElement("style");s.tex
 #bd .bd-fontes a{font-weight:700;text-decoration:none}
 #bd .bd-fontes a:hover{text-decoration:underline}
 
-#bd .bd-resumo{background:var(--cobalto);color:#fff;border-radius:20px;padding:24px;position:sticky;top:96px}
+#bd .bd-resumo{background:var(--cobalto);color:#fff;border-radius:20px;padding:24px;position:sticky;top:96px;max-height:calc(100vh - 112px);overflow-y:auto;scrollbar-width:thin}
 #bd .bd-resumo h3{font-size:16px;font-weight:400;color:#C6D3EC}
 #bd .bd-resumo-valor{font-family:var(--display);font-weight:800;font-size:clamp(32px,3.2cqi,42px);letter-spacing:-1.2px;line-height:1.05;margin-top:6px;font-variant-numeric:tabular-nums}
 #bd .bd-resumo-sub{color:#C6D3EC;font-size:16px;margin-top:6px}
@@ -214,6 +214,15 @@ if(!/^\/?$/.test(location.pathname)){var s=document.createElement("style");s.tex
 #bd .bd-acoes{display:grid;gap:8px;margin-top:20px}
 #bd .bd-acoes a,#bd .bd-acoes button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:11px 14px;border-radius:12px;font:inherit;font-size:15px;font-weight:700;cursor:pointer;text-decoration:none;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff}
 #bd .bd-acoes a.bd-zap{background:#25D366;border-color:#25D366;color:#0B3D20}
+#bd .bd-resumo .bd-acoes{grid-template-columns:1fr 1fr}
+#bd .bd-resumo .bd-acoes .bd-zap,#bd .bd-resumo #bd-imprimir{grid-column:1/-1}
+#bd .bd-resumo-mais{margin-top:18px;border-top:1px solid rgba(255,255,255,.16);padding-top:12px}
+#bd .bd-resumo-mais summary{cursor:pointer;font-size:15px;font-weight:700;color:#fff;list-style:none;display:flex;align-items:center;gap:8px;min-height:32px}
+#bd .bd-resumo-mais summary::-webkit-details-marker{display:none}
+#bd .bd-resumo-mais summary::before{content:"\203A";font-size:20px;line-height:1;transition:transform .2s}
+#bd .bd-resumo-mais[open] summary::before{transform:rotate(90deg)}
+#bd .bd-resumo-mais .bd-resumo-nota{margin-top:12px;padding-top:12px}
+#bd .bd-resumo-mais .bd-resumo-nota:first-of-type{border-top:0;padding-top:0}
 #bd .bd-acoes a:hover,#bd .bd-acoes button:hover{filter:brightness(1.08)}
 @media print{
   body *{visibility:hidden !important}
@@ -222,7 +231,7 @@ if(!/^\/?$/.test(location.pathname)){var s=document.createElement("style");s.tex
   #bd .bd-acoes,#bd .bd-escolas input{display:none !important}
   #bd .bd-extrato-grade{grid-template-columns:1fr !important}
   #bd .bd-topo{display:none !important}
-  #bd .bd-resumo{position:static !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #bd .bd-resumo{position:static !important;max-height:none !important;overflow:visible !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   #bd .bd-grupo-cab{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 #bd .bd-resumo-nota{margin-top:20px;padding-top:16px;border-top:1px solid rgba(255,255,255,.16);font-size:15.5px;color:#C6D3EC}
@@ -278,7 +287,7 @@ if(!/^\/?$/.test(location.pathname)){var s=document.createElement("style");s.tex
   #bd .bd-abertura .bd-wrap{grid-template-columns:1fr;padding-top:40px;padding-bottom:48px}
   #bd .bd-titulo{max-width:16ch}
   #bd .bd-extrato-grade{grid-template-columns:1fr}
-  #bd .bd-resumo{position:static}
+  #bd .bd-resumo{position:static;max-height:none;overflow:visible}
   #bd .bd-topo-total{display:flex}
   #bd .bd-passos{grid-template-columns:1fr;gap:24px}
   #bd .bd-rodape-grade{grid-template-columns:1fr}
@@ -316,7 +325,7 @@ if(!/^\/?$/.test(location.pathname)){var s=document.createElement("style");s.tex
   #bd .bd-abertura .bd-wrap{grid-template-columns:1fr;padding-top:40px;padding-bottom:48px}
   #bd .bd-titulo{max-width:16ch}
   #bd .bd-extrato-grade{grid-template-columns:1fr}
-  #bd .bd-resumo{position:static}
+  #bd .bd-resumo{position:static;max-height:none;overflow:visible}
   #bd .bd-topo-total{display:flex}
   #bd .bd-passos{grid-template-columns:1fr;gap:24px}
   #bd .bd-rodape-grade{grid-template-columns:1fr}
@@ -868,6 +877,20 @@ if(!/^\/?$/.test(location.pathname)){var s=document.createElement("style");s.tex
   function depoisDeDesenhar(estadual) {
     var art = document.querySelector("#bd-extrato-conteudo .bd-extrato"), res = document.querySelector("#bd-extrato-conteudo .bd-resumo");
     if (!art) return;
+    if (res) {
+      var ac = res.querySelector(".bd-acoes"), notas = res.querySelectorAll(".bd-resumo-nota");
+      var ancora = res.querySelector(".bd-barra-leg") || res.querySelector(".bd-resumo-sub");
+      if (ac && ancora) {
+        ancora.parentNode.insertBefore(ac, ancora.nextSibling);
+        if (notas.length) {
+          var dn = document.createElement("details");
+          dn.className = "bd-resumo-mais";
+          dn.innerHTML = "<summary>Como ler este total</summary>";
+          [].forEach.call(notas, function (n) { dn.appendChild(n); });
+          res.appendChild(dn);
+        }
+      }
+    }
     var nome = art.querySelector(".bd-ext-nome");
     if (nome) document.title = nome.textContent + (estadual ? " \u00b7 repasses do estado" : "") + " \u00b7 Repasse Aberto";
     var grupos = art.querySelectorAll(".bd-grupo");
@@ -878,7 +901,7 @@ if(!/^\/?$/.test(location.pathname)){var s=document.createElement("style");s.tex
       });
       var tot = "", val = res && res.querySelector(".bd-resumo-valor"), tit = res && res.querySelector("h3");
       if (val && res.querySelector(".bd-barra, .bd-barra-leg, ul")) {
-        tot = '<p class="bd-topo-total"><span>' + escapar(tit ? tit.textContent : "Total") + "</span><b>" + escapar(val.textContent) + '</b><a href="#" data-g="resumo">Ver o resumo</a></p>';
+        tot = '<p class="bd-topo-total"><span>' + escapar(tit ? tit.textContent : "Total") + "</span><b>" + escapar(val.textContent) + '</b><a href="#" data-g="resumo">Ver resumo, PDF e planilha</a></p>';
       }
       var box = document.createElement("nav");
       box.className = "bd-topo"; box.setAttribute("aria-label", "Ir para um bloco do extrato");
@@ -937,7 +960,7 @@ if(!/^\/?$/.test(location.pathname)){var s=document.createElement("style");s.tex
     var bc = $("bd-copiar");
     if (bc) bc.addEventListener("click", function () {
       var l = bc.getAttribute("data-link");
-      function ok() { bc.textContent = "Link copiado!"; setTimeout(function () { bc.textContent = "Copiar link desta cidade"; }, 2500); }
+      function ok() { bc.textContent = "Link copiado!"; setTimeout(function () { bc.textContent = "Copiar link"; }, 2500); }
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(l).then(ok, function () { prompt("Copie o link:", l); });
       else prompt("Copie o link:", l);
     });
@@ -945,10 +968,22 @@ if(!/^\/?$/.test(location.pathname)){var s=document.createElement("style");s.tex
     if (bp) bp.addEventListener("click", baixarPlanilha);
     var bi = $("bd-imprimir");
     if (bi) bi.addEventListener("click", function () {
-      [].forEach.call(document.querySelectorAll("#bd details"), function (d) { d.setAttribute("open", ""); });
+      abrirParaImprimir();
       window.print();
     });
   }
+  // Na impressão/PDF, abre os detalhes fechados e, depois, fecha de novo só os que estavam fechados
+  var abertosPeloPdf = [];
+  function abrirParaImprimir() {
+    [].forEach.call(document.querySelectorAll("#bd details:not([open])"), function (d) { d.setAttribute("open", ""); abertosPeloPdf.push(d); });
+  }
+  function fecharDepoisDeImprimir() {
+    abertosPeloPdf.forEach(function (d) { d.removeAttribute("open"); });
+    abertosPeloPdf = [];
+  }
+  window.addEventListener("beforeprint", abrirParaImprimir);
+  window.addEventListener("afterprint", fecharDepoisDeImprimir);
+
   // Situação de cada fonte: [o quê, fonte, período, conferido em]
   var SIT = [];
   function situacao(itens) {
@@ -1051,7 +1086,7 @@ if(!/^\/?$/.test(location.pathname)){var s=document.createElement("style");s.tex
     var link = linkCidade(m.id);
     var texto = "Veja " + assunto + " " + m.nome + " (" + e.uf + ") em " + quando + ": " + link;
     return '<div class="bd-acoes"><a class="bd-zap" href="https://wa.me/?text=' + encodeURIComponent(texto) + '" target="_blank" rel="noopener">Compartilhar no WhatsApp</a>' +
-      '<button type="button" id="bd-copiar" data-link="' + escapar(link) + '">Copiar link desta cidade</button>' +
+      '<button type="button" id="bd-copiar" data-link="' + escapar(link) + '">Copiar link</button>' +
       '<button type="button" id="bd-planilha">Baixar planilha</button>' +
       '<button type="button" id="bd-imprimir">Imprimir ou salvar PDF</button></div>';
   }
