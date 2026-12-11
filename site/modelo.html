@@ -58,7 +58,14 @@ if(!/^\/?$/.test(location.pathname)){var s=document.createElement("style");s.tex
 #bd .bd-icone svg{width:20px;height:20px}
 #bd .bd-menu{display:none}
 #bd .bd-busca{background:var(--cobalto-2);max-height:0;overflow:hidden;transition:max-height .25s ease}
-#bd .bd-busca.bd-aberta{max-height:140px}
+#bd .bd-busca.bd-aberta{max-height:560px}
+#bd .bd-busca .bd-wrap{display:block}
+#bd .bd-sugestoes{list-style:none;margin:0 0 12px;padding:0;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 12px 30px -12px rgba(0,0,0,.45)}
+#bd .bd-sugestoes:empty{display:none}
+#bd .bd-sugestoes button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:46px;padding:10px 16px;border:0;border-bottom:1px solid var(--linha);background:#fff;color:var(--tinta);font:inherit;font-size:16px;text-align:left;cursor:pointer}
+#bd .bd-sugestoes li:last-child button{border-bottom:0}
+#bd .bd-sugestoes button:hover,#bd .bd-sugestoes button.bd-sug-ativa{background:#EEF3FB}
+#bd .bd-sugestoes small{color:var(--tinta-2);font-size:14px;white-space:nowrap}
 #bd .bd-busca form{display:flex;gap:10px;padding:14px 0 6px}
 #bd .bd-busca input{flex:1;min-width:0;font:inherit;font-size:16px;padding:12px 16px;border-radius:999px;border:0}
 #bd .bd-busca-msg{color:#C9D6EE;font-size:14px;padding-bottom:12px;min-height:1.4em}
@@ -121,6 +128,7 @@ if(!/^\/?$/.test(location.pathname)){var s=document.createElement("style");s.tex
 /* Seções */
 #bd .bd-secao{padding:72px 0}
 #bd section{scroll-margin-top:72px}
+#bd .bd-grupo,#bd .bd-resumo{scroll-margin-top:84px}
 #bd .bd-secao-titulo{font-family:var(--display);font-weight:800;font-size:clamp(28px,3.6cqi,42px);letter-spacing:-1px;line-height:1.08;color:var(--cobalto)}
 #bd .bd-secao-intro{color:var(--tinta-2);margin-top:10px;max-width:60ch}
 
@@ -168,7 +176,18 @@ if(!/^\/?$/.test(location.pathname)){var s=document.createElement("style");s.tex
 #bd .bd-tab-wrap{overflow-x:auto;max-width:100%;margin:6px 0 10px;-webkit-overflow-scrolling:touch}
 #bd table.bd-tab{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
 #bd table.bd-tab th,#bd table.bd-tab td{padding:6px 8px;border-bottom:1px solid var(--linha,#DCE3EF);text-align:right;white-space:nowrap}
-#bd table.bd-tab th:first-child{text-align:left}
+#bd table.bd-tab th:first-child{text-align:left;position:sticky;left:0;background:#fff;z-index:1;box-shadow:1px 0 0 var(--linha,#DCE3EF)}
+#bd .bd-tab-dica{font-size:14px;color:var(--tinta-2);margin:8px 0 0}
+#bd .bd-topo{margin:18px 0 6px;padding:16px 18px;border:1px solid var(--linha);border-radius:14px;background:#F6F8FC}
+#bd .bd-topo-total{display:none;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:0 0 12px;padding-bottom:12px;border-bottom:1px solid var(--linha)}
+#bd .bd-topo-total span{flex-basis:100%;font-size:14px;color:var(--tinta-2)}
+#bd .bd-topo-total b{font:800 24px/1.15 "Bricolage Grotesque",sans-serif;color:var(--tinta)}
+#bd .bd-topo-total a{font-size:15px;font-weight:700;color:#14724C}
+#bd .bd-topo-rot{margin:0 0 8px;font-size:14px;color:var(--tinta-2)}
+#bd .bd-topo-chips{display:flex;flex-wrap:wrap;gap:8px}
+#bd .bd-topo-chips a{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 14px;border-radius:999px;background:#fff;border:1px solid var(--linha);color:var(--tinta);font-size:15px;font-weight:600;text-decoration:none}
+#bd .bd-topo-chips a:hover{border-color:var(--c)}
+#bd .bd-topo-chips i{width:10px;height:10px;border-radius:50%;background:var(--c)}
 #bd table.bd-tab thead th{font-weight:700;color:var(--tinta-2);font-size:12.5px;vertical-align:bottom;white-space:normal}
 #bd table.bd-tab tbody th{font-weight:600}
 #bd table.bd-tab tr.bd-tab-tot th,#bd table.bd-tab tr.bd-tab-tot td{font-weight:700;border-top:2px solid var(--linha,#DCE3EF)}
@@ -202,6 +221,7 @@ if(!/^\/?$/.test(location.pathname)){var s=document.createElement("style");s.tex
   #bd-extrato{position:absolute;left:0;top:0;width:100%}
   #bd .bd-acoes,#bd .bd-escolas input{display:none !important}
   #bd .bd-extrato-grade{grid-template-columns:1fr !important}
+  #bd .bd-topo{display:none !important}
   #bd .bd-resumo{position:static !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   #bd .bd-grupo-cab{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
@@ -259,6 +279,7 @@ if(!/^\/?$/.test(location.pathname)){var s=document.createElement("style");s.tex
   #bd .bd-titulo{max-width:16ch}
   #bd .bd-extrato-grade{grid-template-columns:1fr}
   #bd .bd-resumo{position:static}
+  #bd .bd-topo-total{display:flex}
   #bd .bd-passos{grid-template-columns:1fr;gap:24px}
   #bd .bd-rodape-grade{grid-template-columns:1fr}
 }
@@ -296,6 +317,7 @@ if(!/^\/?$/.test(location.pathname)){var s=document.createElement("style");s.tex
   #bd .bd-titulo{max-width:16ch}
   #bd .bd-extrato-grade{grid-template-columns:1fr}
   #bd .bd-resumo{position:static}
+  #bd .bd-topo-total{display:flex}
   #bd .bd-passos{grid-template-columns:1fr;gap:24px}
   #bd .bd-rodape-grade{grid-template-columns:1fr}
 }
@@ -357,9 +379,10 @@ if(!/^\/?$/.test(location.pathname)){var s=document.createElement("style");s.tex
       <div class="bd-wrap">
         <form id="bd-busca-form" role="search">
           <label for="bd-busca-input" class="bd-sr">Pesquisar estado ou município</label>
-          <input type="search" id="bd-busca-input" placeholder="Digite um estado (Bahia, PE) ou uma cidade do estado escolhido" autocomplete="off">
+          <input type="search" id="bd-busca-input" placeholder="Digite sua cidade ou estado" autocomplete="off" aria-autocomplete="list" aria-controls="bd-sugestoes">
           <button type="submit" class="bd-btn">Pesquisar</button>
         </form>
+        <ul class="bd-sugestoes" id="bd-sugestoes" role="listbox" aria-label="Sugestões"></ul>
         <div class="bd-busca-msg" id="bd-busca-msg" aria-live="polite"></div>
       </div>
     </div>
@@ -370,7 +393,7 @@ if(!/^\/?$/.test(location.pathname)){var s=document.createElement("style");s.tex
       <div class="bd-wrap">
         <div>
           <h1 class="bd-titulo">Veja quanto dinheiro público chega à sua cidade.</h1>
-          <p class="bd-intro">Escolha um estado no mapa e depois o município. Você recebe o extrato com Fundeb, verba das escolas, merenda, saúde, repasses da União, Bolsa Família e BPC, e também os repasses do estado, como ICMS e IPVA, tirados das fontes oficiais.</p>
+          <p class="bd-intro">Escolha um estado no mapa e depois o município, ou toque na lupa e digite o nome da sua cidade. Você recebe o extrato com Fundeb, verba das escolas, merenda, saúde, assistência social, repasses da União, convênios, Bolsa Família, BPC e Pé-de-Meia, e também os repasses do estado, como ICMS e IPVA, tirados das fontes oficiais.</p>
           <p class="bd-atualiza" id="bd-atualiza">Dados oficiais, atualizados toda segunda-feira</p>
           <div class="bd-consulta">
             <form id="bd-form">
@@ -429,7 +452,7 @@ if(!/^\/?$/.test(location.pathname)){var s=document.createElement("style");s.tex
         <h2 class="bd-secao-titulo">Como consultar</h2>
         <ol class="bd-passos">
           <li><h3>Escolha o lugar</h3><p>Clique no estado no mapa ou use os campos de busca. Depois selecione o município.</p></li>
-          <li><h3>Leia o extrato</h3><p>Veja o Fundeb, o FPM e os outros repasses do ano, e o Bolsa Família e o BPC do último mês publicado.</p></li>
+          <li><h3>Leia o extrato</h3><p>Veja o Fundeb, o FPM e os outros repasses do ano, e o Bolsa Família, o BPC e o Pé-de-Meia do último mês publicado.</p></li>
           <li><h3>Confira na fonte</h3><p>Cada bloco do extrato aponta para o portal oficial onde o número pode ser verificado e baixado.</p></li>
         </ol>
       </div>
@@ -840,7 +863,51 @@ if(!/^\/?$/.test(location.pathname)){var s=document.createElement("style");s.tex
       '</div><dl class="bd-linhas">' + linhasHtml + "</dl></div>";
   }
 
+  var TITULO0 = document.title;
+  function rolarPara(alvoEl) { if (alvoEl) alvoEl.scrollIntoView({ behavior: "smooth", block: "start" }); }
+  function depoisDeDesenhar(estadual) {
+    var art = document.querySelector("#bd-extrato-conteudo .bd-extrato"), res = document.querySelector("#bd-extrato-conteudo .bd-resumo");
+    if (!art) return;
+    var nome = art.querySelector(".bd-ext-nome");
+    if (nome) document.title = nome.textContent + (estadual ? " \u00b7 repasses do estado" : "") + " \u00b7 Repasse Aberto";
+    var grupos = art.querySelectorAll(".bd-grupo");
+    if (grupos.length > 1) {
+      var chips = [].map.call(grupos, function (g, i) {
+        var cab = g.querySelector(".bd-grupo-cab"), t = cab && cab.querySelector("h3");
+        return '<a href="#" data-g="' + i + '" style="--c:' + (cab ? cab.style.getPropertyValue("--c") : "#888") + '"><i></i>' + (t ? escapar(t.textContent) : "") + "</a>";
+      });
+      var tot = "", val = res && res.querySelector(".bd-resumo-valor"), tit = res && res.querySelector("h3");
+      if (val && res.querySelector(".bd-barra, .bd-barra-leg, ul")) {
+        tot = '<p class="bd-topo-total"><span>' + escapar(tit ? tit.textContent : "Total") + "</span><b>" + escapar(val.textContent) + '</b><a href="#" data-g="resumo">Ver o resumo</a></p>';
+      }
+      var box = document.createElement("nav");
+      box.className = "bd-topo"; box.setAttribute("aria-label", "Ir para um bloco do extrato");
+      box.innerHTML = tot + '<p class="bd-topo-rot">Ir direto para:</p><div class="bd-topo-chips">' + chips.join("") + "</div>";
+      var ref = art.querySelector(".bd-aviso") || art.querySelector(".bd-ext-topo");
+      if (ref) ref.parentNode.insertBefore(box, ref.nextSibling);
+      box.addEventListener("click", function (ev) {
+        var a = ev.target.closest ? ev.target.closest("a[data-g]") : null;
+        if (!a) return;
+        ev.preventDefault();
+        var g = a.getAttribute("data-g");
+        rolarPara(g === "resumo" ? res : grupos[+g]);
+      });
+    }
+    [].forEach.call(art.querySelectorAll("details.bd-meses"), function (dt) {
+      dt.addEventListener("toggle", function () {
+        var w = dt.querySelector(".bd-tab-wrap");
+        if (!dt.open || !w || dt.querySelector(".bd-tab-dica")) return;
+        if (w.scrollWidth > w.clientWidth + 4) {
+          var p = document.createElement("p"); p.className = "bd-tab-dica";
+          p.textContent = "Arraste a tabela para o lado para ver todas as colunas \u2192";
+          w.parentNode.insertBefore(p, w);
+        }
+      });
+    });
+  }
+
   function extratoVazio() {
+    document.title = TITULO0;
     $("bd-extrato-conteudo").innerHTML =
       '<div class="bd-extrato bd-vazio"><p class="bd-ext-tipo">Nenhum município escolhido</p><h3 class="bd-ext-nome">Escolha uma cidade</h3>' +
       "<p>Clique em um estado no mapa ou use os campos de consulta. O extrato aparece aqui, com os valores e as fontes oficiais.</p>" +
@@ -1204,6 +1271,7 @@ if(!/^\/?$/.test(location.pathname)){var s=document.createElement("style");s.tex
     }
     r += "</aside>";
     $("bd-extrato-conteudo").innerHTML = h + r;
+    depoisDeDesenhar(true);
     if (m.id) { try { history.replaceState(null, "", "#cidade=" + m.id + "&tipo=estadual"); } catch (er) {} }
     ligarAcoes();
   }
@@ -1414,7 +1482,9 @@ if(!/^\/?$/.test(location.pathname)){var s=document.createElement("style");s.tex
     var mesPTxt = mesDif ? "Bolsa Família " + mesRef(bf.mes) + " · BPC " + mesRef(bpc.mes) : (mesP ? mesRef(mesP) : "");
     function prog(p) { return p ? moeda(p.valor) : null; }
     function benef(p) { return p ? fmtNum.format(p.beneficiarios || 0) + " beneficiários" + (mesDif && p.mes ? " · " + mesRef(p.mes) : "") : ""; }
-    h += grupo(REGIOES.CO.cor, "Programas sociais", (mesPTxt ? mesPTxt + " · " : "") + "não entram no total recebido",
+    var pdmDif = pdm && pdm.mes && mesP && pdm.mes !== mesP;
+    var cabP = mesPTxt ? (pdmDif ? (mesDif ? mesPTxt : "Bolsa Família e BPC " + mesPTxt) + " · Pé-de-Meia " + mesRef(pdm.mes) : mesPTxt) + " · " : "";
+    h += grupo(REGIOES.CO.cor, "Programas sociais", cabP + "não entram no total recebido",
       linha("Bolsa Família", prog(bf), benef(bf)) +
       linha("BPC (Benefício de Prestação Continuada)", prog(bpc), benef(bpc)) +
       (pdm ? linha("Pé-de-Meia", pdm.valor > 0 ? moeda(pdm.valor) : "Nenhuma parcela", (pdm.valor > 0 ? fmtNum.format(pdm.beneficiarios || 0) + " estudantes do ensino médio" : "paga a estudantes da cidade") + (pdm.mes && pdm.mes !== mesP ? " · " + mesRef(pdm.mes) : "")) : "") +
@@ -1427,7 +1497,7 @@ if(!/^\/?$/.test(location.pathname)){var s=document.createElement("style");s.tex
 
     if (t) h += '<details class="bd-escolas bd-mais bd-calc"><summary>Como o total recebido é calculado</summary>' +
       "<p><b>Entra no total:</b> Fundeb, PDDE (inclusive o que vai direto para as escolas), merenda, Salário-Educação, transporte escolar e outros programas do MEC e do FNDE (Educação); o dinheiro do SUS enviado ao fundo municipal de saúde (Saúde); o dinheiro do fundo nacional enviado ao fundo municipal de assistência social (Assistência social); e FPM, royalties, ITR, CIDE e demais transferências da União.</p>" +
-      "<p><b>Não entra:</b> convênios e obras federais, que são pagos aos poucos e aparecem no bloco próprio; Bolsa Família e BPC, pagos direto aos moradores; pagamentos que a União faz direto a hospitais filantrópicos e outras entidades de saúde e assistência; e os repasses do governo do estado, que estão no extrato Estaduais.</p>" +
+      "<p><b>Não entra:</b> convênios e obras federais, que são pagos aos poucos e aparecem no bloco próprio; Bolsa Família, BPC e Pé-de-Meia, pagos direto aos moradores; pagamentos que a União faz direto a hospitais filantrópicos e outras entidades de saúde e assistência; e os repasses do governo do estado, que estão no extrato Estaduais.</p>" +
       "<p>Tudo o que entra no total usa o mesmo período: de janeiro até o último mês que todas as fontes já publicaram completo. Quando uma fonte está um mês à frente, esse mês aparece no bloco dela, mas fica fora do total até as outras publicarem.</p></details>";
     h += situacao([
       ["Fundeb, FPM e demais transferências da União", "Tesouro Nacional", perT, dUF ? dataDia(dUF.atualizado_em) : ""],
@@ -1488,6 +1558,7 @@ if(!/^\/?$/.test(location.pathname)){var s=document.createElement("style");s.tex
     r += "</aside>";
 
     $("bd-extrato-conteudo").innerHTML = h + r;
+    depoisDeDesenhar(false);
     if (m.id) { try { history.replaceState(null, "", "#cidade=" + m.id); } catch (er) {} }
     ligarAcoes();
     var busca = document.querySelector("#bd .bd-escolas input");
@@ -1530,12 +1601,95 @@ if(!/^\/?$/.test(location.pathname)){var s=document.createElement("style");s.tex
   var busca = $("bd-busca"), buscaBtn = $("bd-busca-btn"), buscaInput = $("bd-busca-input"), buscaMsg = $("bd-busca-msg");
   buscaBtn.addEventListener("click", function () {
     var a = busca.classList.toggle("bd-aberta"); buscaBtn.setAttribute("aria-expanded", a);
-    if (a) setTimeout(function () { buscaInput.focus(); }, 150);
+    if (a) { carregarIndice(); setTimeout(function () { buscaInput.focus(); }, 150); }
+  });
+  /* Busca direta pela cidade (lista nacional de munic\u00edpios) */
+  var sugLista = $("bd-sugestoes"), indice = null, indiceProm = null, sugAtual = [], sugSel = -1;
+  function carregarIndice() {
+    if (indiceProm || !DADOS_CONFIGURADOS) return indiceProm;
+    indiceProm = fetch(URL_DADOS + "municipios.json")
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (j) {
+        indice = (j.municipios || []).map(function (x) { return { id: x[0], nome: x[1], uf: x[2], n: normalizar(x[1]) }; });
+        if (buscaInput.value) sugerir();
+      })
+      .catch(function () { indiceProm = null; });
+    return indiceProm;
+  }
+  function buscarIndice(q) {
+    var est = ESTADOS.filter(function (e) { return normalizar(e.uf) === q || normalizar(e.nome).indexOf(q) === 0; })
+      .map(function (e) { return { estado: e }; });
+    var cid = [];
+    if (indice && q.length >= 2) {
+      var mu = q.match(/^(.+?)(?:\s*[-,\/(]\s*|\s+)([a-z]{2})\)?$/), qn = q, quf = "";
+      if (mu && ESTADOS.some(function (e) { return normalizar(e.uf) === mu[2]; })) { qn = mu[1].trim(); quf = mu[2]; }
+      var ini = [], meio = [];
+      for (var i = 0; i < indice.length; i++) {
+        var c = indice[i];
+        if (quf && normalizar(c.uf) !== quf) continue;
+        var pos = c.n.indexOf(qn);
+        if (pos === 0) ini.push(c); else if (pos > 0 && qn.length >= 3) meio.push(c);
+      }
+      ini.sort(function (a, b) { return (a.n === qn ? 0 : 1) - (b.n === qn ? 0 : 1) || a.n.length - b.n.length || a.n.localeCompare(b.n); });
+      cid = ini.concat(meio);
+      if (!cid.length && quf) return buscarIndice(qn);
+    }
+    var exato = cid.length && cid[0].n === q;
+    return (exato ? cid.slice(0, 8).concat(est) : est.concat(cid)).slice(0, 8);
+  }
+  function sugerir() {
+    var q = normalizar(buscaInput.value);
+    sugAtual = q ? buscarIndice(q) : []; sugSel = -1;
+    sugLista.innerHTML = sugAtual.map(function (x, i) {
+      return '<li role="option"><button type="button" data-i="' + i + '">' +
+        (x.estado ? escapar(x.estado.nome) + "<small>estado \u00b7 escolher a cidade</small>" : escapar(x.nome) + "<small>" + x.uf + "</small>") + "</button></li>";
+    }).join("");
+    if (q && indice && !sugAtual.length) buscaMsg.textContent = "Nenhuma cidade ou estado com esse nome. Confira a grafia.";
+    else buscaMsg.textContent = "";
+  }
+  function irPara(x) {
+    sugLista.innerHTML = ""; sugAtual = [];
+    if (x.estado) {
+      buscaMsg.textContent = x.estado.nome + " selecionado. Agora escolha o munic\u00edpio.";
+      escolherEstado(x.estado.uf, true).then(function () { selMun.focus(); });
+      return;
+    }
+    buscaInput.value = x.nome + " (" + x.uf + ")";
+    buscaMsg.textContent = "";
+    busca.classList.remove("bd-aberta"); buscaBtn.setAttribute("aria-expanded", "false");
+    abrirCidade(x.id, x.nome, x.uf);
+  }
+  function abrirCidade(id, nome, uf) {
+    return escolherEstado(uf, false).then(function () {
+      var achou = -1;
+      for (var i = 0; i < municipiosAtuais.length; i++) if (municipiosAtuais[i].id === id) { achou = i; break; }
+      if (achou >= 0) { selMun.value = String(achou); btnBuscar.disabled = false; }
+      mostrarExtrato(porUF(uf), achou >= 0 ? municipiosAtuais[achou] : { id: id, nome: nome });
+      setTimeout(function () { $("bd-extrato").scrollIntoView({ behavior: "smooth", block: "start" }); }, 200);
+    });
+  }
+  buscaInput.addEventListener("focus", carregarIndice);
+  buscaInput.addEventListener("input", function () { carregarIndice(); sugerir(); });
+  buscaInput.addEventListener("keydown", function (ev) {
+    if (!sugAtual.length || (ev.key !== "ArrowDown" && ev.key !== "ArrowUp")) return;
+    ev.preventDefault();
+    sugSel = (sugSel + (ev.key === "ArrowDown" ? 1 : -1) + sugAtual.length) % sugAtual.length;
+    [].forEach.call(sugLista.querySelectorAll("button"), function (b, i) { b.classList.toggle("bd-sug-ativa", i === sugSel); });
+  });
+  sugLista.addEventListener("click", function (ev) {
+    var b = ev.target.closest ? ev.target.closest("button[data-i]") : null;
+    if (b && sugAtual[+b.getAttribute("data-i")]) irPara(sugAtual[+b.getAttribute("data-i")]);
   });
   $("bd-busca-form").addEventListener("submit", function (ev) {
     ev.preventDefault();
     var q = normalizar(buscaInput.value);
-    if (!q) { buscaMsg.textContent = "Digite o nome de um estado ou de uma cidade."; return; }
+    if (!q) { buscaMsg.textContent = "Digite o nome de uma cidade ou de um estado."; return; }
+    if (indice) {
+      var lista = sugAtual.length ? sugAtual : buscarIndice(q);
+      if (lista.length) { irPara(lista[sugSel >= 0 ? sugSel : 0]); return; }
+      buscaMsg.textContent = "Nenhuma cidade ou estado com esse nome. Confira a grafia.";
+      return;
+    }
     var est = ESTADOS.filter(function (e) { return normalizar(e.uf) === q || normalizar(e.nome) === q; })[0] ||
               ESTADOS.filter(function (e) { return normalizar(e.nome).indexOf(q) === 0; })[0];
     if (est) {
