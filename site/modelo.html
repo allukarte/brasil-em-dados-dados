@@ -188,6 +188,34 @@ if(!/^\/?$/.test(location.pathname)){var s=document.createElement("style");s.tex
 #bd .bd-topo-chips a{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 14px;border-radius:999px;background:#fff;border:1px solid var(--linha);color:var(--tinta);font-size:15px;font-weight:600;text-decoration:none}
 #bd .bd-topo-chips a:hover{border-color:var(--c)}
 #bd .bd-topo-chips i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+#bd .bd-cmp-abrir{margin-top:12px;min-height:40px;padding:6px 16px;border-radius:999px;border:1.5px solid var(--cobalto);background:#fff;color:var(--cobalto);font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+#bd .bd-cmp-abrir::before{content:"\21C4  "}
+#bd .bd-cmp{margin-top:12px;padding-top:12px;border-top:1px solid var(--linha)}
+#bd .bd-cmp-rot{display:block;font-size:14px;color:var(--tinta-2);margin-bottom:6px}
+#bd .bd-cmp input{width:100%;box-sizing:border-box;min-height:44px;padding:8px 14px;border:1.5px solid var(--linha);border-radius:12px;font:inherit;font-size:16px;background:#fff;color:var(--tinta)}
+#bd .bd-cmp-sug{margin-top:6px;border:1px solid var(--linha)}
+#bd .bd-cmp-tab td{text-align:right;white-space:nowrap}
+#bd .bd-cmp-tab th small,#bd .bd-cmp-tab td small{display:block;font-size:12.5px;font-weight:400;color:var(--tinta-2)}
+#bd .bd-cmp-tab thead th{font-size:13.5px;text-align:right;vertical-align:bottom}
+#bd .bd-cmp-tab tbody th{font-weight:600;white-space:normal;min-width:120px}
+#bd .bd-cmp-nota{font-size:14px;color:var(--tinta-2);margin:10px 0 0}
+#bd table.bd-cmp-tab th:first-child{position:static;box-shadow:none}
+@container bd (max-width:600px){
+  #bd table.bd-tab.bd-cmp-tab,#bd table.bd-tab.bd-cmp-tab tbody{display:block;width:100%}
+  #bd table.bd-tab.bd-cmp-tab thead{display:none}
+  #bd table.bd-tab.bd-cmp-tab tr{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--linha);background:none}
+  #bd table.bd-tab.bd-cmp-tab tbody th,#bd table.bd-tab.bd-cmp-tab td{padding:0;border:0;background:none;text-align:left;white-space:normal}
+  #bd table.bd-tab.bd-cmp-tab tbody th{grid-column:1/-1}
+  #bd table.bd-tab.bd-cmp-tab td::before{content:attr(data-c);display:block;font-size:12.5px;color:var(--tinta-2)}
+}
+@media (max-width:600px){
+  #bd table.bd-tab.bd-cmp-tab,#bd table.bd-tab.bd-cmp-tab tbody{display:block;width:100%}
+  #bd table.bd-tab.bd-cmp-tab thead{display:none}
+  #bd table.bd-tab.bd-cmp-tab tr{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--linha);background:none}
+  #bd table.bd-tab.bd-cmp-tab tbody th,#bd table.bd-tab.bd-cmp-tab td{padding:0;border:0;background:none;text-align:left;white-space:normal}
+  #bd table.bd-tab.bd-cmp-tab tbody th{grid-column:1/-1}
+  #bd table.bd-tab.bd-cmp-tab td::before{content:attr(data-c);display:block;font-size:12.5px;color:var(--tinta-2)}
+}
 #bd table.bd-tab thead th{font-weight:700;color:var(--tinta-2);font-size:12.5px;vertical-align:bottom;white-space:normal}
 #bd table.bd-tab tbody th{font-weight:600}
 #bd table.bd-tab tr.bd-tab-tot th,#bd table.bd-tab tr.bd-tab-tot td{font-weight:700;border-top:2px solid var(--linha,#DCE3EF)}
@@ -909,6 +937,79 @@ if(!/^\/?$/.test(location.pathname)){var s=document.createElement("style");s.tex
   }
 
   var TITULO0 = document.title;
+  /* Comparar com outra cidade: monta o extrato da outra cidade sem mostrar e usa os mesmos números */
+  var capturaHtml = null;
+  function extratoDe(e, m, est) {
+    if (est) return carregarExtra("estaduais", e.uf).then(function (sUF) {
+      return new Promise(function (ok) { capturaHtml = ok; desenharEstadual(e, m, (sUF && sUF.municipios && sUF.municipios[m.id]) || null, sUF); });
+    });
+    return Promise.all([carregarDadosUF(e.uf), carregarExtra("pdde", e.uf), carregarExtra("fundeb", e.uf), carregarExtra("convenios", e.uf)]).then(function (res) {
+      function doMun(x) { return (x && x.municipios && x.municipios[m.id]) || null; }
+      return new Promise(function (ok) { capturaHtml = ok; desenharExtrato(e, m, doMun(res[0]), res[0], doMun(res[1]), res[1], doMun(res[2]), res[2], doMun(res[3]), res[3]); });
+    });
+  }
+  var CMP_FED = [/^Fundeb recebido/, /^Alunos na rede municipal/, /^Dinheiro Direto na Escola/, /^Merenda escolar/, /^Total da sa/, /^Total da assist/,
+    /^FPM/, /^Total das transfer/, /^Conv\u00eanios em andamento/, /^Bolsa Fam/, /^BPC/, /^P\u00e9-de-Meia/];
+  function numerosDe(raiz, est) {
+    var out = [], tot = raiz.querySelector(".bd-resumo-valor"), tit = raiz.querySelector(".bd-resumo h3");
+    if (tot && !est) out.push({ k: "Total recebido", v: tot.textContent.trim(), sub: tit ? tit.textContent.replace(/^Total recebido\s*/i, "") : "" });
+    if (est && tit) out.push({ k: "Per\u00edodo", v: tit.textContent.replace(/^.*?\bem\s+/i, ""), sub: "" });
+    [].forEach.call(raiz.querySelectorAll(".bd-grupo .bd-linhas > .bd-linha"), function (l) {
+      var dt = l.querySelector("dt"), dd = l.querySelector("dd");
+      if (!dt || !dd) return;
+      var k = dt.textContent.trim();
+      if (!est && !CMP_FED.some(function (r) { return r.test(k); })) return;
+      var sm = dd.querySelector("small"), v = "", sub = "";
+      [].forEach.call(dd.childNodes, function (n) { if (n !== sm) v += n.textContent; });
+      var pa = sm ? sm.textContent.match(/R\$\s?[\d.]+,\d{2} por aluno/) : null;
+      if (pa) sub = pa[0];
+      out.push({ k: k.replace(/\s*\(.*\)$/, ""), v: v.trim(), sub: sub });
+    });
+    return out;
+  }
+  function ligarComparacao(box, est) {
+    var btn = box.querySelector(".bd-cmp-abrir"), pn = box.querySelector(".bd-cmp");
+    if (!btn || !pn || !atual) return;
+    var A = atual[1], eA = atual[0];
+    btn.addEventListener("click", function () {
+      if (!pn.hidden) { pn.hidden = true; btn.textContent = "Comparar com outra cidade"; return; }
+      pn.hidden = false; btn.textContent = "Fechar comparação";
+      pn.innerHTML = '<label class="bd-cmp-rot" for="bd-cmp-q">Comparar ' + escapar(A.nome) + " com:</label>" +
+        '<input type="search" id="bd-cmp-q" placeholder="Digite o nome da cidade" autocomplete="off"><ul class="bd-sugestoes bd-cmp-sug"></ul><div class="bd-cmp-res"></div>';
+      var q = pn.querySelector("input"), ul = pn.querySelector("ul"), resEl = pn.querySelector(".bd-cmp-res"), lista = [];
+      carregarIndice(); q.focus();
+      function mostrar() {
+        var t = normalizar(q.value);
+        lista = t && indice ? buscarIndice(t).filter(function (x) { return !x.estado && x.id !== A.id; }).slice(0, 6) : [];
+        ul.innerHTML = lista.map(function (x, i) { return '<li><button type="button" data-i="' + i + '">' + escapar(x.nome) + "<small>" + x.uf + "</small></button></li>"; }).join("");
+      }
+      q.addEventListener("input", function () { var pr = carregarIndice(); if (pr && !indice) pr.then(mostrar); mostrar(); });
+      q.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); if (lista[0]) escolher(lista[0]); } });
+      ul.addEventListener("click", function (ev) { var b = ev.target.closest ? ev.target.closest("button[data-i]") : null; if (b) escolher(lista[+b.getAttribute("data-i")]); });
+      function escolher(x) {
+        ul.innerHTML = ""; q.value = x.nome + " (" + x.uf + ")";
+        resEl.innerHTML = '<p class="bd-cmp-nota">Carregando ' + escapar(x.nome) + "…</p>";
+        var eB = porUF(x.uf), mB = { id: x.id, nome: x.nome };
+        extratoDe(eB, mB, est).then(function (html) {
+          var tmp = document.createElement("div"); tmp.innerHTML = html;
+          var nA = numerosDe(document.querySelector("#bd-extrato-conteudo"), est), nB = numerosDe(tmp, est), mapB = {};
+          nB.forEach(function (o) { mapB[o.k] = o; });
+          var lin = nA.filter(function (o) { return mapB[o.k]; }).map(function (o) {
+            var b = mapB[o.k];
+            function cel(z, nm) { return '<td data-c="' + escapar(nm) + '">' + escapar(z.v) + (z.sub && o.k !== "Total recebido" ? "<small>" + escapar(z.sub) + "</small>" : "") + "</td>"; }
+            return "<tr><th>" + escapar(o.k) + (o.k === "Total recebido" && o.sub ? "<small>" + escapar(o.sub) + "</small>" : "") + "</th>" + cel(o, A.nome) + cel(b, x.nome) + "</tr>";
+          });
+          resEl.innerHTML = lin.length ? '<div class="bd-tab-wrap"><table class="bd-tab bd-cmp-tab"><thead><tr><th></th><th>' + escapar(A.nome) + " (" + eA.uf + ")</th><th>" +
+            escapar(x.nome) + " (" + x.uf + ")</th></tr></thead><tbody>" + lin.join("") + "</tbody></table></div>" +
+            (est ? '<p class="bd-cmp-nota">Mesmas fontes do extrato. Cada cidade aparece até o último mês que a prefeitura enviou ao Tesouro. <a href="' :
+            '<p class="bd-cmp-nota">Mesmas fontes e mesmo período do extrato. Cidades maiores recebem mais; para comparar de forma justa, veja os valores por aluno. <a href="') + '' + escapar(linkCidade(x.id)) + '">Abrir o extrato completo de ' + escapar(x.nome) + "</a></p>"
+            : '<p class="bd-cmp-nota">Ainda não há dados publicados de ' + escapar(x.nome) + " para comparar.</p>";
+          var ab = resEl.querySelector(".bd-cmp-nota a");
+          if (ab) ab.addEventListener("click", function (ev) { ev.preventDefault(); abrirCidade(x.id, x.nome, x.uf); });
+        });
+      }
+    });
+  }
   function mesCurto(txt) { if (!txt) return ""; var p = txt.split("-"); return MES3[+p[1] - 1] + "/" + p[0]; }
   function foraDoTotal(itens, extra) {
     if (!itens.length && !extra) return "";
@@ -957,9 +1058,11 @@ if(!/^\/?$/.test(location.pathname)){var s=document.createElement("style");s.tex
       }
       var box = document.createElement("nav");
       box.className = "bd-topo"; box.setAttribute("aria-label", "Ir para um bloco do extrato");
-      box.innerHTML = tot + '<p class="bd-topo-rot">Ir direto para:</p><div class="bd-topo-chips">' + chips.join("") + "</div>";
+      box.innerHTML = tot + '<p class="bd-topo-rot">Ir direto para:</p><div class="bd-topo-chips">' + chips.join("") + "</div>" +
+        '<button type="button" class="bd-cmp-abrir">Comparar com outra cidade</button><div class="bd-cmp" hidden></div>';
       var ref = art.querySelector(".bd-aviso") || art.querySelector(".bd-ext-topo");
       if (ref) ref.parentNode.insertBefore(box, ref.nextSibling);
+      ligarComparacao(box, estadual);
       box.addEventListener("click", function (ev) {
         var a = ev.target.closest ? ev.target.closest("a[data-g]") : null;
         if (!a) return;
@@ -1358,6 +1461,7 @@ if(!/^\/?$/.test(location.pathname)){var s=document.createElement("style");s.tex
         '<p class="bd-resumo-nota">' + (e.uf === "DF" ? "O Distrito Federal não tem repasses estaduais." : "Os repasses do estado aparecem quando a prefeitura envia sua contabilidade ao Tesouro Nacional.") + '</p>';
     }
     r += "</aside>";
+    if (capturaHtml) { var cbH = capturaHtml; capturaHtml = null; cbH(h + r); return; }
     $("bd-extrato-conteudo").innerHTML = h + r;
     depoisDeDesenhar(true);
     if (m.id) { try { history.replaceState(null, "", "#cidade=" + m.id + "&tipo=estadual"); } catch (er) {} }
@@ -1645,6 +1749,7 @@ if(!/^\/?$/.test(location.pathname)){var s=document.createElement("style");s.tex
     }
     r += "</aside>";
 
+    if (capturaHtml) { var cbH = capturaHtml; capturaHtml = null; cbH(h + r); return; }
     $("bd-extrato-conteudo").innerHTML = h + r;
     depoisDeDesenhar(false);
     if (m.id) { try { history.replaceState(null, "", "#cidade=" + m.id); } catch (er) {} }
