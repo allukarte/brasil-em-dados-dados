@@ -411,6 +411,8 @@ if(!/^\/?$/.test(location.pathname)){var s=document.createElement("style");s.tex
 }
 #bd .bd-var{font-weight:700}
 #bd .bd-var-mais{color:#14724C}
+#bd .bd-indices{border-top:1px dashed var(--linha)}
+#bd .bd-indices-fonte{font-size:13.5px;color:var(--tinta-2);margin:8px 0 4px}
 #bd .bd-var-menos{color:#B23B38}
 #bd .bd-conv li{display:block;padding:10px 4px}
 #bd .bd-conv li b{display:block;color:var(--tinta);font-variant-numeric:normal;white-space:normal}
@@ -937,6 +939,26 @@ if(!/^\/?$/.test(location.pathname)){var s=document.createElement("style");s.tex
   }
 
   var TITULO0 = document.title;
+  /* Índices legais da educação (SIOPE/FNDE): mínimo de 25% em educação e de 70% do Fundeb com os profissionais */
+  function indicesEducacao(art, e, m) {
+    carregarExtra("siope", e.uf).then(function (s) {
+      var x = s && s.municipios && s.municipios[m.id];
+      if (!x || !document.body.contains(art) || art.querySelector(".bd-indices")) return;
+      var dl = art.querySelector(".bd-grupo .bd-linhas");
+      if (!dl) return;
+      function pct(v) { return v.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "%"; }
+      function sit(v, min) { return v >= min ? '<b class="bd-var-mais">cumpriu o mínimo</b>' : '<b class="bd-var-menos">abaixo do mínimo</b>'; }
+      var h = "";
+      if (typeof x.mde === "number") h += linha("Aplicado em educação (mínimo 25%)", pct(x.mde), sit(x.mde, 25) + " em " + s.ano + " · receita de impostos");
+      if (typeof x.fundeb_remuneracao === "number") h += linha("Fundeb nos salários (mínimo 70%)", pct(x.fundeb_remuneracao), sit(x.fundeb_remuneracao, 70) + " em " + s.ano + " · profissionais da educação");
+      if (!h) return;
+      h += '<p class="bd-indices-fonte">Percentuais declarados pela prefeitura ao SIOPE, do FNDE, para o ano de ' + s.ano + " inteiro.</p>";
+      var box = document.createElement("div"); box.className = "bd-indices"; box.innerHTML = h;
+      var antes = null;
+      [].forEach.call(dl.children, function (c) { if (!antes && c.tagName === "DETAILS") antes = c; });
+      dl.insertBefore(box, antes);
+    });
+  }
   /* Comparar com outra cidade: monta o extrato da outra cidade sem mostrar e usa os mesmos números */
   var capturaHtml = null;
   function extratoDe(e, m, est) {
@@ -1044,6 +1066,7 @@ if(!/^\/?$/.test(location.pathname)){var s=document.createElement("style");s.tex
       }
       ajustarResumo();
     }
+    if (!estadual && atual) indicesEducacao(art, atual[0], atual[1]);
     var nome = art.querySelector(".bd-ext-nome");
     if (nome) document.title = nome.textContent + (estadual ? " \u00b7 repasses do estado" : "") + " \u00b7 Repasse Aberto";
     var grupos = art.querySelectorAll(".bd-grupo");

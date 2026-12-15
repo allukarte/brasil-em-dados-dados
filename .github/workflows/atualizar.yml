@@ -28,6 +28,7 @@ on:
           - fundeb
           - convenios
           - estaduais
+          - siope
           - tesouro_teste
           - rede_teste
 

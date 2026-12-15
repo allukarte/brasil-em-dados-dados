@@ -13,7 +13,7 @@ Fontes:
 Configuração (feita no GitHub, não é preciso editar este arquivo):
   PORTAL_CHAVE  → segredo com a chave da API do Portal da Transparência
   UFS           → opcional: estados a atualizar, ex. "PE" ou "PE,PB". Vazio = todos
-  FONTES        → opcional: "todas", "tesouro", "portal", "pdde", "fundeb", "convenios" ou "estaduais"
+  FONTES        → opcional: "todas", "tesouro", "portal", "pdde", "fundeb", "convenios", "estaduais" ou "siope"
                   ("estaduais" = ICMS, IPVA, saúde e demais repasses do estado, do Siconfi/Tesouro)
                   ("fundeb" = matrículas da rede municipal consideradas no Fundeb, planilha do FNDE)
                   ("pdde" = Dinheiro Direto na Escola e merenda, do arquivo mensal
@@ -2005,6 +2005,101 @@ def atualizar_estaduais(ufs, municipios):
 
 # ----------------------------------------------------------------- principal
 
+
+# ----------------------------------------------------------------- SIOPE: índices legais da educação
+SIOPE_BASE = "https://www.fnde.gov.br/olinda-ide/servico/DADOS_ABERTOS_SIOPE/versao/v1/odata"
+SIOPE_INDICADORES = {"1.1": "mde", "1.2": "fundeb_remuneracao"}
+
+
+def url_siope(ano, uf, skip=0, top=10000):
+    funcao = "Indicadores_Siope(Ano_Consulta=@Ano_Consulta,Num_Peri=@Num_Peri,Sig_UF=@Sig_UF)"
+    par = {"@Ano_Consulta": ano, "@Num_Peri": 6, "@Sig_UF": f"'{uf}'", "$format": "json", "$top": top, "$skip": skip}
+    return f"{SIOPE_BASE}/{funcao}?" + urllib.parse.urlencode(par, safe="@$'")
+
+
+def siope_uf(ano, uf, tentativas=3):
+    """Linhas de indicadores do SIOPE (6º bimestre = ano fechado) de um estado. None se a API falhar."""
+    linhas, skip = [], 0
+    while True:
+        j = baixar_json(url_siope(ano, uf, skip), tentativas=tentativas, tempo=120)
+        if j is None:
+            return None
+        pagina = j.get("value", []) if isinstance(j, dict) else []
+        linhas.extend(pagina)
+        if len(pagina) < 10000:
+            return linhas
+        skip += 10000
+
+
+def atualizar_siope(ufs, municipios_por_uf=None):
+    """Grava dados/siope/UF.json com o percentual aplicado em educação (MDE, mínimo de 25%) e o
+    percentual do Fundeb gasto com os profissionais da educação (mínimo de 70%), declarados por
+    cada prefeitura ao SIOPE (FNDE). Usa o último ano fechado (6º bimestre)."""
+    log("===== SIOPE: índices legais da educação (FNDE) =====")
+    pasta = os.path.join(PASTA, "siope")
+    os.makedirs(pasta, exist_ok=True)
+    hoje = datetime.now(FUSO_BR)
+    anos = [hoje.year - 1, hoje.year - 2]
+    # Teste rápido: se a API estiver fora do ar, não insiste estado por estado.
+    teste = None
+    for ano in anos:
+        teste = siope_uf(ano, "AC", tentativas=2)
+        if teste:
+            break
+    if teste is None:
+        log("SIOPE: a API do FNDE não respondeu. Os dados antigos foram mantidos.")
+        return
+    for uf in ufs:
+        if uf == "DF":
+            continue
+        saida = None
+        for ano in anos:
+            linhas = siope_uf(ano, uf)
+            if linhas is None:
+                log(f"SIOPE: {uf} — a API falhou. Dados antigos mantidos.")
+                saida = False
+                break
+            mun = {}
+            for l in linhas:
+                cm = str(chave_ci(l, "COD_MUNI") or "").strip()
+                exib = str(chave_ci(l, "COD_EXIB") or "").strip()
+                if not cm or exib not in SIOPE_INDICADORES:
+                    continue
+                if "estad" in normalizar(str(chave_ci(l, "TIPO") or "")):
+                    continue
+                cm = cm.split(".")[0]
+                val = chave_ci(l, "VAL_INDI")
+                if val in (None, ""):
+                    continue
+                mun.setdefault(cm, {})[SIOPE_INDICADORES[exib]] = round(numero(val), 2)
+            if mun:
+                saida = {"ano": ano, "municipios": mun}
+                break
+        if not saida:
+            if saida is None:
+                log(f"SIOPE: {uf} — nenhum município declarou {anos[0]} nem {anos[1]} ainda.")
+            continue
+        # O SIOPE usa o código IBGE de 6 dígitos; o site usa 7 (com o dígito verificador).
+        if municipios_por_uf and municipios_por_uf.get(uf):
+            por6 = {str(m)[:6]: str(m) for m in municipios_por_uf[uf]}
+        else:
+            try:
+                with open(os.path.join(PASTA, f"{uf}.json"), encoding="utf-8") as f:
+                    por6 = {k[:6]: k for k in json.load(f).get("municipios", {})}
+            except Exception:
+                por6 = {}
+        final = {}
+        for c6, v in saida["municipios"].items():
+            c7 = por6.get(c6[:6]) if len(c6) <= 6 else c6
+            if c7:
+                final[c7] = v
+        dados = {"fonte": "SIOPE (FNDE) — declarado pela prefeitura", "ano": saida["ano"],
+                 "atualizado_em": hoje.isoformat(timespec="seconds"), "municipios": final}
+        with open(os.path.join(pasta, f"{uf}.json"), "w", encoding="utf-8") as f:
+            json.dump(dados, f, ensure_ascii=False, separators=(",", ":"))
+        log(f"SIOPE: {uf} — {saida['ano']}, {len(final)} municípios gravados.")
+
+
 def main():
     chave = os.environ.get("PORTAL_CHAVE", "").strip()
     fontes = (os.environ.get("FONTES") or "todas").strip().lower()
@@ -2029,6 +2124,10 @@ def main():
         return
     if fontes == "convenios":
         atualizar_convenios(ufs)
+        log("Concluído.")
+        return
+    if fontes == "siope":
+        atualizar_siope(ufs)
         log("Concluído.")
         return
     if fontes == "rede_teste":
@@ -2118,6 +2217,10 @@ def main():
             atualizar_estaduais(ufs, municipios)
         except Exception as e:
             log(f"Estaduais: erro inesperado ({e.__class__.__name__}: {e}). Os dados antigos foram mantidos.")
+        try:
+            atualizar_siope(ufs)
+        except Exception as e:
+            log(f"SIOPE: erro inesperado ({e.__class__.__name__}: {e}). Os dados antigos foram mantidos.")
 
     with open(os.path.join(PASTA, "status.json"), "w", encoding="utf-8") as f:
         json.dump({"ultima_execucao": datetime.now(FUSO_BR).isoformat(timespec="seconds"),
