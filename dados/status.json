@@ -1,5 +1,5 @@
 {
- "ultima_execucao": "2026-12-09T23:38:35-03:00",
+ "ultima_execucao": "2026-12-14T23:01:31-03:00",
  "estados": [
   "AC",
   "AL",
@@ -29,5 +29,5 @@
   "SP",
   "TO"
  ],
- "fontes": "portal"
+ "fontes": "todas"
 }
