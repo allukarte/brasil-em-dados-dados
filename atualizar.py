@@ -2122,50 +2122,86 @@ def atualizar_pddeinfo(ufs):
         except Exception:
             log(f"PDDE Info: {uf} — lista de municípios não encontrada.")
             continue
-        if so_muns:
+        destino = os.path.join(pasta, f"{uf}.json")
+        velho = {}
+        if os.path.exists(destino):
+            try:
+                with open(destino, encoding="utf-8") as f:
+                    v = json.load(f)
+                if v.get("ano") == ano:
+                    velho = v.get("municipios", {})
+            except Exception:
+                velho = {}
+        if so_muns == {"faltantes"}:
+            muns = [m for m in muns if m not in velho]
+        elif so_muns:
             muns = [m for m in muns if m in so_muns]
         saida = {"uf": uf, "ano": ano, "atualizado_em": hoje.isoformat(timespec="seconds"),
                  "fonte": "PDDE Info (FNDE)", "municipios": {}}
-        falhas = 0
-        for n, ibge in enumerate(muns, 1):
+
+        def ler_cidade(ibge, pausa):
+            """Devolve {"m": [...], "e": [...]} (pode ser vazio) ou None se o FNDE não respondeu."""
             redes = {}
             for esfera, chave in ((2, "m"), (1, "e")):
                 lista, pag = [], 1
                 while True:
                     url = PDDEINFO.format(ano=ano, esfera=esfera, uf=uf, mun=ibge[:6], pag=pag)
                     bruto = baixar_bytes(url, tempo=90)
-                    time.sleep(0.3)
+                    time.sleep(pausa)
                     if bruto is None:
-                        falhas += 1
-                        lista = None
-                        break
-                    esc, tot = ler_pddeinfo(bruto.decode("utf-8", "ignore"))
+                        return None
+                    texto = bruto.decode("utf-8", "ignore")
+                    esc, tot = ler_pddeinfo(texto)
+                    if not esc and tot is None and "Consulta por escola" not in texto:
+                        return None   # página de erro ou incompleta
                     lista.extend(esc)
                     if not esc or tot is None or len(lista) >= tot or pag >= 60:
                         break
                     pag += 1
-                if lista is None:
-                    continue
                 pagas = sorted((e for e in lista if e[5] > 0), key=lambda e: -e[5])
                 if pagas:
                     redes[chave] = pagas
-            if redes:
+            return redes
+
+        falhas = []
+        for n, ibge in enumerate(muns, 1):
+            redes = ler_cidade(ibge, 0.4)
+            if redes is None:
+                falhas.append(ibge)
+            elif redes:
                 saida["municipios"][ibge] = redes
             if n % 50 == 0:
-                log(f"PDDE Info: {uf} — {n}/{len(muns)} municípios lidos")
-            if falhas > 40:
-                log(f"PDDE Info: {uf} — o FNDE falhou muitas vezes. Os dados antigos foram mantidos.")
+                log(f"PDDE Info: {uf} — {n}/{len(muns)} municípios lidos ({len(falhas)} sem resposta)")
+        # Segunda e terceira tentativas, mais devagar, para as cidades em que o FNDE não respondeu.
+        for rodada in (1, 2):
+            if not falhas:
                 break
-        else:
+            time.sleep(60 * rodada)
+            ainda = []
+            for ibge in falhas:
+                redes = ler_cidade(ibge, 1.5 * rodada)
+                if redes is None:
+                    ainda.append(ibge)
+                elif redes:
+                    saida["municipios"][ibge] = redes
+            log(f"PDDE Info: {uf} — nova tentativa {rodada}: {len(falhas) - len(ainda)} de {len(falhas)} recuperadas")
+            falhas = ainda
+        # Cidades em que o FNDE não respondeu de jeito nenhum: mantém o que já havia.
+        mantidas = 0
+        for ibge in falhas:
+            if ibge in velho:
+                saida["municipios"][ibge] = velho[ibge]
+                mantidas += 1
+        if falhas:
+            log(f"PDDE Info: {uf} — {len(falhas)} municípios sem resposta do FNDE ({mantidas} com dados antigos mantidos).")
+        if True:
             if not saida["municipios"]:
                 log(f"PDDE Info: {uf} — nenhuma escola com pagamento em {ano}. Os dados antigos foram mantidos.")
                 continue
-            destino = os.path.join(pasta, f"{uf}.json")
-            if so_muns and os.path.exists(destino):
-                with open(destino, encoding="utf-8") as f:
-                    velho = json.load(f)
-                velho["municipios"].update(saida["municipios"])
-                saida["municipios"] = velho["municipios"]
+            if so_muns and velho:
+                junto = dict(velho)
+                junto.update(saida["municipios"])
+                saida["municipios"] = junto
             with open(destino, "w", encoding="utf-8") as f:
                 json.dump(saida, f, ensure_ascii=False, separators=(",", ":"))
             ne = sum(len(r.get("m", [])) + len(r.get("e", [])) for r in saida["municipios"].values())
