@@ -225,6 +225,8 @@ if(!/^\/?$/.test(location.pathname)){var s=document.createElement("style");s.tex
 #bd .bd-mais .bd-det-tit:first-of-type{margin-top:4px}
 #bd .bd-mais p b{color:var(--tinta)}
 #bd .bd-escolas .bd-nota-esc{font-size:13px;color:var(--tinta-2);margin-top:8px}
+#bd .bd-pdde-soma{font-size:14px;color:var(--tinta-2);margin:4px 0 8px}
+#bd .bd-pdde-soma b{color:var(--tinta)}
 #bd .bd-fontes{margin-top:26px;font-size:14px;color:var(--tinta-2)}
 #bd .bd-fontes a{font-weight:700;text-decoration:none}
 #bd .bd-fontes a:hover{text-decoration:underline}
@@ -940,6 +942,73 @@ if(!/^\/?$/.test(location.pathname)){var s=document.createElement("style");s.tex
 
   var TITULO0 = document.title;
   /* Índices legais da educação (SIOPE/FNDE): mínimo de 25% em educação e de 70% do Fundeb com os profissionais */
+  /* PDDE escola por escola (PDDE Info, FNDE): CNPJ da unidade executora, custeio, capital e último pagamento */
+  function dataBR(t) { var p = (t || "").split("-"); return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : ""; }
+  function itensPddeFnde(lista) {
+    return lista.map(function (x) {
+      var cnpj = x[2] || "", dig = cnpj.replace(/\D/g, "");
+      var l1 = (cnpj ? "CNPJ " + cnpj : "sem unidade executora própria") + (x[6] ? " \u00b7 último pagamento " + dataBR(x[6]) : "");
+      var l2 = "custeio " + moeda(x[3]) + " \u00b7 capital " + moeda(x[4]);
+      var l3 = x[7] && x[7].length ? "<small>" + escapar(x[7].join(", ")) + "</small>" : "";
+      return '<li data-n="' + escapar(normalizar(x[0]) + " " + dig + " " + (x[1] || "")) + '"><span>' + escapar(x[0]) +
+        "<small>" + escapar(l1) + "</small><small>" + escapar(l2) + "</small>" + l3 + "</span><b>" + moeda(x[5]) + "</b></li>";
+    }).join("");
+  }
+  function somaPdde(lista, i) { return lista.reduce(function (a, x) { return a + (x[i] || 0); }, 0); }
+  function blocoPddeFnde(lista, ano, estaduais) {
+    var n = lista.length;
+    return (n > 8 ? '<input type="search" placeholder="Procurar escola pelo nome ou CNPJ" aria-label="Procurar escola pelo nome ou CNPJ">' : "") +
+      '<p class="bd-pdde-soma">' + (estaduais ? "Escolas estaduais em " : "Em ") + ano + ": <b>" + moeda(somaPdde(lista, 5)) + "</b> \u00b7 custeio " +
+      moeda(somaPdde(lista, 3)) + " \u00b7 capital " + moeda(somaPdde(lista, 4)) + "</p>" +
+      "<ol>" + itensPddeFnde(lista) + "</ol>" +
+      '<p class="bd-nota-esc">Dados do PDDE Info, do FNDE: parcelas já pagas em ' + ano + ", com o CNPJ da unidade executora (APM, conselho ou caixa escolar) de cada escola. " +
+      (estaduais ? "Essas escolas são do governo do estado; o dinheiro vai direto para elas e não entra no total da cidade."
+        : "O total acima vem do Portal da Transparência e pode estar um pouco atrás das parcelas mais recentes.") + "</p>";
+  }
+  function ligarBuscaPdde(dt) {
+    var inp = dt.querySelector("input");
+    if (!inp) return;
+    inp.addEventListener("input", function () {
+      var q = normalizar(inp.value), qd = q.replace(/[.\/\s-]/g, "");
+      [].forEach.call(dt.querySelectorAll("li"), function (li) {
+        var n = li.getAttribute("data-n");
+        li.style.display = !q || n.indexOf(q) !== -1 || (/^\d+$/.test(qd) && n.indexOf(qd) !== -1) ? "" : "none";
+      });
+    });
+  }
+  function pddePorEscola(art, e, m) {
+    carregarExtra("pddeinfo", e.uf).then(function (d) {
+      var x = d && d.municipios && d.municipios[m.id];
+      if (!x || !document.body.contains(art) || art.querySelector(".bd-pdde-fnde")) return;
+      var linhaPdde = [].filter.call(art.querySelectorAll(".bd-linha"), function (l) { var dt = l.querySelector("dt"); return dt && /^Dinheiro Direto na Escola/.test(dt.textContent); })[0];
+      if (!linhaPdde) return;
+      var antigo = null, irmao = linhaPdde.nextElementSibling;
+      while (irmao && irmao.tagName === "DETAILS") {
+        if (!antigo && /^Ver (a escola|as .* escolas)$/.test(irmao.querySelector("summary").textContent.trim())) antigo = irmao;
+        irmao = irmao.nextElementSibling;
+      }
+      var ref = antigo || linhaPdde;
+      if (x.m && x.m.length) {
+        var dm = document.createElement("details");
+        dm.className = "bd-escolas bd-pdde-fnde";
+        dm.innerHTML = "<summary>Ver " + (x.m.length === 1 ? "a escola" : "as " + fmtNum.format(x.m.length) + " escolas") + " (CNPJ, custeio e capital)</summary>" + blocoPddeFnde(x.m, d.ano, false);
+        ref.parentNode.insertBefore(dm, ref.nextSibling);
+        ligarBuscaPdde(dm);
+        if (antigo) antigo.parentNode.removeChild(antigo);
+        ref = dm;
+        var nota = [].filter.call(art.querySelectorAll(".bd-escolas p"), function (p) { return /custeio e capital não é publicada/.test(p.textContent); })[0];
+        if (nota) nota.textContent = nota.textContent.replace(/A divisão entre custeio e capital não é publicada[^.]*\./,
+          "Pelo FNDE, nas escolas municipais, " + moeda(somaPdde(x.m, 3)) + " foram de custeio e " + moeda(somaPdde(x.m, 4)) + " de capital em " + d.ano + ".");
+      }
+      if (x.e && x.e.length) {
+        var de = document.createElement("details");
+        de.className = "bd-escolas bd-pdde-fnde";
+        de.innerHTML = "<summary>Ver as escolas estaduais da cidade (" + fmtNum.format(x.e.length) + ")</summary>" + blocoPddeFnde(x.e, d.ano, true);
+        ref.parentNode.insertBefore(de, ref.nextSibling);
+        ligarBuscaPdde(de);
+      }
+    });
+  }
   function indicesEducacao(art, e, m) {
     carregarExtra("siope", e.uf).then(function (s) {
       var x = s && s.municipios && s.municipios[m.id];
@@ -1066,7 +1135,7 @@ if(!/^\/?$/.test(location.pathname)){var s=document.createElement("style");s.tex
       }
       ajustarResumo();
     }
-    if (!estadual && atual) indicesEducacao(art, atual[0], atual[1]);
+    if (!estadual && atual) { indicesEducacao(art, atual[0], atual[1]); pddePorEscola(art, atual[0], atual[1]); }
     var nome = art.querySelector(".bd-ext-nome");
     if (nome) document.title = nome.textContent + (estadual ? " \u00b7 repasses do estado" : "") + " \u00b7 Repasse Aberto";
     var grupos = art.querySelectorAll(".bd-grupo");
