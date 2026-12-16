@@ -2022,6 +2022,36 @@ def _valor_br(t):
         return 0.0
 
 
+_SIGLAS_ESC = {"EMEF", "EMEI", "EMEIEF", "EMEB", "EE", "ETEC", "CMEI", "CEMEI", "CEI", "CEU", "EEEF", "EEEM", "EEF",
+               "EM", "EMEFM", "CE", "CIEP", "APAE", "EJA", "SESI", "SENAI", "FATEC", "CEEJA", "II", "III", "IV", "VI"}
+_TITULOS = {"PROFESSOR", "PROFESSORA", "PROF", "PROFA", "VEREADOR", "VEREADORA", "DOUTOR", "DOUTORA", "DR", "DRA", "DONA",
+            "PADRE", "IRMA", "MONSENHOR", "PREFEITO", "PREFEITA", "DEPUTADO", "CORONEL", "MAESTRO", "PASTOR"}
+_LIGA = {"DA", "DE", "DO", "DAS", "DOS", "E"}
+
+
+def nome_fnde(n):
+    """'JOSE CARLOS DE FREITAS VEREADOR EMEF' -> 'EMEF Vereador Jose Carlos de Freitas'."""
+    p = (n or "").split()
+    if not p:
+        return n
+    frente = []
+    while len(p) > 1 and p[-1].upper() in (_SIGLAS_ESC - {"II", "III", "IV", "VI"}) and p[-1].upper() not in ("EJA",):
+        frente.insert(0, p.pop())
+    while len(p) > 1 and p[-1].upper().strip(".") in _TITULOS:
+        frente.append(p.pop())
+    p = frente + p
+    out = []
+    for i, w in enumerate(p):
+        u = w.upper()
+        if u in _SIGLAS_ESC:
+            out.append(u)
+        elif i > 0 and u in _LIGA:
+            out.append(w.lower())
+        else:
+            out.append("-".join(x[:1].upper() + x[1:].lower() for x in w.split("-")))
+    return " ".join(out)
+
+
 def ler_pddeinfo(html):
     """Lê a página de consulta por escola do PDDE Info. Devolve (escolas, total_itens).
     Cada escola: [nome, inep, cnpj_uex, custeio_pago, capital_pago, total_pago, data_ultimo_pagamento, tipos]."""
@@ -2034,7 +2064,7 @@ def ler_pddeinfo(html):
         inep = inep.group(1) if inep else ""
         ident = re.search(r"Identifica\w*?:\s*</span>\s*<span[^>]*>([^<]+)</span>", parte)
         nome = unescape(ident.group(1)).strip() if ident else ""
-        nome = re.sub(r"\s*-\s*\d{6,}\s*$", "", nome)
+        nome = nome_fnde(re.sub(r"\s*-\s*\d{6,}\s*$", "", nome))
         cnpj = ""
         i_uex = parte.find("Unidade Executora Pr")
         if i_uex >= 0:
