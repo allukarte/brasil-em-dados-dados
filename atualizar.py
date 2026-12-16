@@ -2091,8 +2091,8 @@ def ler_pddeinfo(html):
                         total = _valor_br(cel[i_t]) if i_t is not None and i_t < len(cel) else custeio + capital
                     continue
                 pago = _valor_br(cel[i_t]) if i_t is not None and i_t < len(cel) else 0
-                if pago > 0 and not cel[0].upper().startswith("TOTAL"):
-                    tp = re.sub(r"\s*-\s*P\d+\s*$", "", cel[0]).strip()
+                if pago > 0 and not re.match(r"(?i)(sub)?total", cel[0]):
+                    tp = re.sub(r"(?i)\s*-\s*(?:P\d+|\d+\s*[ªaº°]?\s*parcela)\s*$", "", cel[0]).strip()
                     if tp and tp not in tipos:
                         tipos.append(tp)
                 if i_d is not None and i_d < len(cel):
