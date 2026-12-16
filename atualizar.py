@@ -2024,7 +2024,7 @@ def _valor_br(t):
 
 def ler_pddeinfo(html):
     """Lê a página de consulta por escola do PDDE Info. Devolve (escolas, total_itens).
-    Cada escola: [nome, inep, cnpj_uex, custeio_pago, capital_pago, total_pago, data_ultimo_pagamento]."""
+    Cada escola: [nome, inep, cnpj_uex, custeio_pago, capital_pago, total_pago, data_ultimo_pagamento, tipos]."""
     m = re.search(r"de\s+(\d+)\s+itens", html)
     total_itens = int(m.group(1)) if m else None
     escolas = []
@@ -2043,7 +2043,7 @@ def ler_pddeinfo(html):
             mc = re.search(r"CNPJ:\s*</span>\s*<span[^>]*>\s*([\d./-]{14,18})", trecho)
             cnpj = mc.group(1) if mc else ""
         custeio = capital = total = 0.0
-        datas = []
+        datas, tipos = [], []
         for tab in re.findall(r"<table.*?</table>", parte, flags=re.S):
             cab = [_texto_html(x) for x in re.findall(r"<th[^>]*>(.*?)</th>", tab, flags=re.S)]
             if not cab or "Vl Pago Custeio" not in cab:
@@ -2060,12 +2060,17 @@ def ler_pddeinfo(html):
                         custeio, capital = _valor_br(cel[i_c]), _valor_br(cel[i_k])
                         total = _valor_br(cel[i_t]) if i_t is not None and i_t < len(cel) else custeio + capital
                     continue
+                pago = _valor_br(cel[i_t]) if i_t is not None and i_t < len(cel) else 0
+                if pago > 0 and not cel[0].upper().startswith("TOTAL"):
+                    tp = re.sub(r"\s*-\s*P\d+\s*$", "", cel[0]).strip()
+                    if tp and tp not in tipos:
+                        tipos.append(tp)
                 if i_d is not None and i_d < len(cel):
                     md = re.match(r"(\d{2})/(\d{2})/(\d{4})", cel[i_d])
-                    if md and _valor_br(cel[i_t] if i_t is not None else "0") > 0:
+                    if md and pago > 0:
                         datas.append(f"{md.group(3)}-{md.group(2)}-{md.group(1)}")
         if nome:
-            escolas.append([nome, inep, cnpj, round(custeio, 2), round(capital, 2), round(total, 2), max(datas) if datas else ""])
+            escolas.append([nome, inep, cnpj, round(custeio, 2), round(capital, 2), round(total, 2), max(datas) if datas else "", tipos])
     return escolas, total_itens
 
 
