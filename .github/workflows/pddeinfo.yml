@@ -1,0 +1,77 @@
+name: PDDE por escola (FNDE)
+
+# Uma vez por mês, o robô consulta o PDDE Info do FNDE cidade por cidade (escolas municipais e
+# estaduais): CNPJ da unidade executora, custeio, capital e data do último pagamento.
+on:
+  schedule:
+    - cron: "17 6 3 * *"   # dia 3 de cada mês, 3h17 em Brasília
+  workflow_dispatch:
+    inputs:
+      ufs:
+        description: "Estados (ex.: SP,RJ). Vazio = todos"
+        required: false
+        default: ""
+      muns:
+        description: "Só estes municípios (códigos IBGE, para teste). Vazio = todos"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pddeinfo
+  cancel-in-progress: false
+
+jobs:
+  estados:
+    runs-on: ubuntu-latest
+    outputs:
+      lista: ${{ steps.l.outputs.lista }}
+    steps:
+      - id: l
+        run: |
+          U="${{ github.event.inputs.ufs }}"
+          if [ -z "$U" ]; then U="AC,AL,AM,AP,BA,CE,ES,GO,MA,MG,MS,MT,PA,PB,PE,PI,PR,RJ,RN,RO,RR,RS,SC,SE,SP,TO"; fi
+          echo "lista=$(echo "$U" | tr -d ' ' | python3 -c 'import sys,json;print(json.dumps(sys.stdin.read().strip().upper().split(",")))')" >> "$GITHUB_OUTPUT"
+
+  pdde:
+    needs: estados
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        uf: ${{ fromJson(needs.estados.outputs.lista) }}
+    steps:
+      - name: Baixar o repositório
+        uses: actions/checkout@v5
+
+      - name: Preparar o Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Buscar o PDDE escola por escola
+        env:
+          UFS: ${{ matrix.uf }}
+          MUNS: ${{ github.event.inputs.muns }}
+          FONTES: pddeinfo
+        run: python atualizar.py
+
+      - name: Salvar no repositório
+        if: always()
+        run: |
+          git config user.name "robo-brasil-em-dados"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dados/pddeinfo || true
+          if git diff --cached --quiet; then
+            echo "Nenhuma mudança."
+          else
+            git commit -m "PDDE por escola: ${{ matrix.uf }} ($(date -u +'%Y-%m-%d'))"
+            for i in 1 2 3 4 5 6; do
+              git pull --rebase --autostash && git push && break
+              sleep $((10 * i))
+            done
+          fi

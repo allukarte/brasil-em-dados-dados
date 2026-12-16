@@ -13,7 +13,7 @@ Fontes:
 Configuração (feita no GitHub, não é preciso editar este arquivo):
   PORTAL_CHAVE  → segredo com a chave da API do Portal da Transparência
   UFS           → opcional: estados a atualizar, ex. "PE" ou "PE,PB". Vazio = todos
-  FONTES        → opcional: "todas", "tesouro", "portal", "pdde", "fundeb", "convenios", "estaduais" ou "siope"
+  FONTES        → opcional: "todas", "tesouro", "portal", "pdde", "fundeb", "convenios", "estaduais", "siope" ou "pddeinfo"
                   ("estaduais" = ICMS, IPVA, saúde e demais repasses do estado, do Siconfi/Tesouro)
                   ("fundeb" = matrículas da rede municipal consideradas no Fundeb, planilha do FNDE)
                   ("pdde" = Dinheiro Direto na Escola e merenda, do arquivo mensal
@@ -2006,6 +2006,137 @@ def atualizar_estaduais(ufs, municipios):
 # ----------------------------------------------------------------- principal
 
 
+# ----------------------------------------------------------------- PDDE Info (FNDE): escola por escola
+PDDEINFO = "https://www.fnde.gov.br/pddeinfo/pddeinfo/escola/consultar/ano/{ano}/co_escola//cnpj//co_esfera_adm/{esfera}/sg_uf/{uf}/co_municipio_fnde/{mun}/consultar/Consultar/limit/100/page/{pag}"
+
+
+def _texto_html(h):
+    return unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", h))).strip()
+
+
+def _valor_br(t):
+    t = (t or "").strip().replace(".", "").replace(",", ".")
+    try:
+        return float(t)
+    except ValueError:
+        return 0.0
+
+
+def ler_pddeinfo(html):
+    """Lê a página de consulta por escola do PDDE Info. Devolve (escolas, total_itens).
+    Cada escola: [nome, inep, cnpj_uex, custeio_pago, capital_pago, total_pago, data_ultimo_pagamento]."""
+    m = re.search(r"de\s+(\d+)\s+itens", html)
+    total_itens = int(m.group(1)) if m else None
+    escolas = []
+    partes = html.split('id="escola-details-')[1:]
+    for parte in partes:
+        inep = re.match(r"(\d+)", parte)
+        inep = inep.group(1) if inep else ""
+        ident = re.search(r"Identifica\w*?:\s*</span>\s*<span[^>]*>([^<]+)</span>", parte)
+        nome = unescape(ident.group(1)).strip() if ident else ""
+        nome = re.sub(r"\s*-\s*\d{6,}\s*$", "", nome)
+        cnpj = ""
+        i_uex = parte.find("Unidade Executora Pr")
+        if i_uex >= 0:
+            fim = parte.find("Entidade Executora", i_uex + 30)
+            trecho = parte[i_uex: fim if fim > 0 else i_uex + 6000]
+            mc = re.search(r"CNPJ:\s*</span>\s*<span[^>]*>\s*([\d./-]{14,18})", trecho)
+            cnpj = mc.group(1) if mc else ""
+        custeio = capital = total = 0.0
+        datas = []
+        for tab in re.findall(r"<table.*?</table>", parte, flags=re.S):
+            cab = [_texto_html(x) for x in re.findall(r"<th[^>]*>(.*?)</th>", tab, flags=re.S)]
+            if not cab or "Vl Pago Custeio" not in cab:
+                continue
+            i_c, i_k = cab.index("Vl Pago Custeio"), cab.index("Vl Pago Capital")
+            i_t = next((i for i, c in enumerate(cab) if c.startswith("Valor Pago Total")), None)
+            i_d = next((i for i, c in enumerate(cab) if c.startswith("Data")), None)
+            for linha in re.findall(r"<tr[^>]*>(.*?)</tr>", tab, flags=re.S):
+                cel = [_texto_html(x) for x in re.findall(r"<td[^>]*>(.*?)</td>", linha, flags=re.S)]
+                if len(cel) <= i_k:
+                    continue
+                if cab[0].startswith("Filtro"):
+                    if cel[0].upper().startswith("TOTAL GERAL"):
+                        custeio, capital = _valor_br(cel[i_c]), _valor_br(cel[i_k])
+                        total = _valor_br(cel[i_t]) if i_t is not None and i_t < len(cel) else custeio + capital
+                    continue
+                if i_d is not None and i_d < len(cel):
+                    md = re.match(r"(\d{2})/(\d{2})/(\d{4})", cel[i_d])
+                    if md and _valor_br(cel[i_t] if i_t is not None else "0") > 0:
+                        datas.append(f"{md.group(3)}-{md.group(2)}-{md.group(1)}")
+        if nome:
+            escolas.append([nome, inep, cnpj, round(custeio, 2), round(capital, 2), round(total, 2), max(datas) if datas else ""])
+    return escolas, total_itens
+
+
+def atualizar_pddeinfo(ufs):
+    """Grava dados/pddeinfo/UF.json com o PDDE de cada escola (municipais e estaduais) segundo o
+    PDDE Info do FNDE: CNPJ da unidade executora, custeio e capital pagos e data do último pagamento."""
+    log("===== PDDE Info (FNDE): escola por escola =====")
+    pasta = os.path.join(PASTA, "pddeinfo")
+    os.makedirs(pasta, exist_ok=True)
+    hoje = datetime.now(FUSO_BR)
+    ano = hoje.year
+    so_muns = {m.strip() for m in (os.environ.get("MUNS") or "").split(",") if m.strip()}
+    for uf in ufs:
+        if uf == "DF":
+            continue
+        try:
+            with open(os.path.join(PASTA, f"{uf}.json"), encoding="utf-8") as f:
+                muns = sorted(json.load(f).get("municipios", {}))
+        except Exception:
+            log(f"PDDE Info: {uf} — lista de municípios não encontrada.")
+            continue
+        if so_muns:
+            muns = [m for m in muns if m in so_muns]
+        saida = {"uf": uf, "ano": ano, "atualizado_em": hoje.isoformat(timespec="seconds"),
+                 "fonte": "PDDE Info (FNDE)", "municipios": {}}
+        falhas = 0
+        for n, ibge in enumerate(muns, 1):
+            redes = {}
+            for esfera, chave in ((2, "m"), (1, "e")):
+                lista, pag = [], 1
+                while True:
+                    url = PDDEINFO.format(ano=ano, esfera=esfera, uf=uf, mun=ibge[:6], pag=pag)
+                    bruto = baixar_bytes(url, tempo=90)
+                    time.sleep(0.3)
+                    if bruto is None:
+                        falhas += 1
+                        lista = None
+                        break
+                    esc, tot = ler_pddeinfo(bruto.decode("utf-8", "ignore"))
+                    lista.extend(esc)
+                    if not esc or tot is None or len(lista) >= tot or pag >= 60:
+                        break
+                    pag += 1
+                if lista is None:
+                    continue
+                pagas = sorted((e for e in lista if e[5] > 0), key=lambda e: -e[5])
+                if pagas:
+                    redes[chave] = pagas
+            if redes:
+                saida["municipios"][ibge] = redes
+            if n % 50 == 0:
+                log(f"PDDE Info: {uf} — {n}/{len(muns)} municípios lidos")
+            if falhas > 40:
+                log(f"PDDE Info: {uf} — o FNDE falhou muitas vezes. Os dados antigos foram mantidos.")
+                break
+        else:
+            if not saida["municipios"]:
+                log(f"PDDE Info: {uf} — nenhuma escola com pagamento em {ano}. Os dados antigos foram mantidos.")
+                continue
+            destino = os.path.join(pasta, f"{uf}.json")
+            if so_muns and os.path.exists(destino):
+                with open(destino, encoding="utf-8") as f:
+                    velho = json.load(f)
+                velho["municipios"].update(saida["municipios"])
+                saida["municipios"] = velho["municipios"]
+            with open(destino, "w", encoding="utf-8") as f:
+                json.dump(saida, f, ensure_ascii=False, separators=(",", ":"))
+            ne = sum(len(r.get("m", [])) + len(r.get("e", [])) for r in saida["municipios"].values())
+            log(f"PDDE Info: {uf} — {len(saida['municipios'])} municípios, {ne} escolas com pagamento em {ano}.")
+
+
 # ----------------------------------------------------------------- SIOPE: índices legais da educação
 SIOPE_BASE = "https://www.fnde.gov.br/olinda-ide/servico/DADOS_ABERTOS_SIOPE/versao/v1/odata"
 SIOPE_INDICADORES = {"1.1": "mde", "1.2": "fundeb_remuneracao"}
@@ -2128,6 +2259,10 @@ def main():
         return
     if fontes == "siope":
         atualizar_siope(ufs)
+        log("Concluído.")
+        return
+    if fontes == "pddeinfo":
+        atualizar_pddeinfo(ufs)
         log("Concluído.")
         return
     if fontes == "rede_teste":
