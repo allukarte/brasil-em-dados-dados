@@ -1,0 +1,23 @@
+name: diag-temporario
+on: workflow_dispatch
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12"}
+      - run: |
+          python - <<'P'
+          import atualizar as a, re
+          for mun,uf in (("310163","MG"),("310205","MG"),("510010","MT")):
+              for ano in (2026,2025):
+                  for esf in (2,1):
+                      u=a.PDDEINFO.format(ano=ano,esfera=esf,uf=uf,mun=mun,pag=1)
+                      b=a.baixar_bytes(u,tempo=90)
+                      if b is None: print(mun,ano,esf,"SEM RESPOSTA"); continue
+                      t=b.decode("utf-8","ignore"); esc,tot=a.ler_pddeinfo(t)
+                      datas=sorted({e[6] for e in esc if e[6]})
+                      print(mun,ano,esf,"bytes",len(t),"tot",tot,"escolas",len(esc),"pagas",sum(1 for e in esc if e[5]>0),"datas",datas[:2],datas[-2:])
+                      if not esc: print("  trecho:", re.sub(r"\s+"," ",a._texto_html(t))[:600])
+          P
