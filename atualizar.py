@@ -29,6 +29,7 @@ import io
 import json
 import os
 import re
+import difflib
 import tempfile
 import zipfile
 import sys
