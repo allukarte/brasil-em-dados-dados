@@ -9,12 +9,13 @@ jobs:
         with: {python-version: "3.12"}
       - run: |
           python - <<'P'
-          import atualizar as a, re
-          for u in ("https://www.fnde.gov.br/pddeinfo/pddeinfo/escola/consultar",):
-              t=(a.baixar_bytes(u,tempo=90) or b"").decode("utf-8","ignore")
-              print("LEN",len(t))
-              for m in re.finditer(r"[^\n]{0,200}(?i:munic)[^\n]{0,200}",t):
-                  x=m.group(0).strip()
-                  if "option" in x and x.count("option")>3: x=x[:300]
-                  print("L:",x[:400])
+          import atualizar as a, json
+          t=(a.baixar_bytes("https://www.fnde.gov.br/pddeinfo/pddeinfo/corp/get-municipio?sg_uf=MG",tempo=90) or b"").decode("utf-8","ignore")
+          print("LEN",len(t)); print("INI",t[:800])
+          try:
+              d=json.loads(t); L=d if isinstance(d,list) else next(v for v in d.values() if isinstance(v,list))
+              print("N",len(L))
+              for x in L:
+                  if "ALFREDO" in json.dumps(x,ensure_ascii=False).upper() or "CAPARA" in json.dumps(x,ensure_ascii=False).upper(): print("X",x)
+          except Exception as e: print("ERRO",e)
           P
