@@ -2104,6 +2104,38 @@ def ler_pddeinfo(html):
     return escolas, total_itens
 
 
+def codigos_pddeinfo(uf):
+    """O PDDE Info usa o código de município do FNDE, que nem sempre é o do IBGE.
+    Devolve {ibge7: codigo_fnde}, casando pelo nome da cidade."""
+    url = "https://www.fnde.gov.br/pddeinfo/pddeinfo/corp/get-municipio?sg_uf=" + uf
+    bruto = baixar_bytes(url, tempo=90)
+    try:
+        lista = json.loads(bruto.decode("utf-8-sig"))
+    except Exception:
+        log(f"PDDE Info: {uf} — lista de códigos do FNDE indisponível; usando o código do IBGE.")
+        return {}
+    def chave(nome):
+        return re.sub(r"[^a-z0-9]", "", normalizar(nome))
+    por_nome = {chave(x.get("NO_MUNICIPIO")): str(x.get("CO_MUNICIPIO_FNDE")) for x in lista}
+    saida, sem = {}, []
+    try:
+        with open(os.path.join(PASTA, "municipios.json"), encoding="utf-8") as f:
+            todos = json.load(f)["municipios"]
+    except Exception:
+        return {}
+    for ibge, nome, sigla in todos:
+        if sigla != uf:
+            continue
+        cod = por_nome.get(chave(nome))
+        if cod:
+            saida[ibge] = cod
+        else:
+            sem.append(nome)
+    if sem:
+        log(f"PDDE Info: {uf} — {len(sem)} cidades sem código do FNDE pelo nome: {', '.join(sem[:10])}")
+    return saida
+
+
 def atualizar_pddeinfo(ufs):
     """Grava dados/pddeinfo/UF.json com o PDDE de cada escola (municipais e estaduais) segundo o
     PDDE Info do FNDE: CNPJ da unidade executora, custeio e capital pagos e data do último pagamento."""
@@ -2132,6 +2164,7 @@ def atualizar_pddeinfo(ufs):
                     velho = v.get("municipios", {})
             except Exception:
                 velho = {}
+        cod_fnde = codigos_pddeinfo(uf)
         if so_muns == {"faltantes"}:
             muns = [m for m in muns if m not in velho]
         elif so_muns:
@@ -2145,12 +2178,14 @@ def atualizar_pddeinfo(ufs):
             for esfera, chave in ((2, "m"), (1, "e")):
                 lista, pag = [], 1
                 while True:
-                    url = PDDEINFO.format(ano=ano, esfera=esfera, uf=uf, mun=ibge[:6], pag=pag)
+                    url = PDDEINFO.format(ano=ano, esfera=esfera, uf=uf, mun=cod_fnde.get(ibge, ibge[:6]), pag=pag)
                     bruto = baixar_bytes(url, tempo=90)
                     time.sleep(pausa)
                     if bruto is None:
                         return None
                     texto = bruto.decode("utf-8", "ignore")
+                    if "não pertencem" in texto:
+                        return None   # código de município que o FNDE não reconhece
                     esc, tot = ler_pddeinfo(texto)
                     if not esc and tot is None and "Consulta por escola" not in texto:
                         return None   # página de erro ou incompleta

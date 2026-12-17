@@ -9,13 +9,14 @@ jobs:
         with: {python-version: "3.12"}
       - run: |
           python - <<'P'
-          import atualizar as a, json
-          t=(a.baixar_bytes("https://www.fnde.gov.br/pddeinfo/pddeinfo/corp/get-municipio?sg_uf=MG",tempo=90) or b"").decode("utf-8","ignore")
-          print("LEN",len(t)); print("INI",t[:800])
-          try:
-              d=json.loads(t); L=d if isinstance(d,list) else next(v for v in d.values() if isinstance(v,list))
-              print("N",len(L))
-              for x in L:
-                  if "ALFREDO" in json.dumps(x,ensure_ascii=False).upper() or "CAPARA" in json.dumps(x,ensure_ascii=False).upper(): print("X",x)
-          except Exception as e: print("ERRO",e)
+          import atualizar as a
+          ufs="AC AL AM AP BA CE ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO".split()
+          tot=dif=0
+          for uf in ufs:
+              c=a.codigos_pddeinfo(uf); d=sum(1 for k,v in c.items() if v!=k[:6]); tot+=len(c); dif+=d
+              print("UF",uf,len(c),"diferentes",d)
+          print("TOTAL",tot,"diferentes",dif)
+          c=a.codigos_pddeinfo("MG"); cod=c.get("3101631"); print("ALFREDO",cod)
+          t=a.baixar_bytes(a.PDDEINFO.format(ano=2026,esfera=2,uf="MG",mun=cod,pag=1),tempo=90).decode("utf-8","ignore")
+          e,n=a.ler_pddeinfo(t); print("ESCOLAS",n,[x[:7] for x in e[:3]])
           P
