@@ -2120,13 +2120,21 @@ def codigos_pddeinfo(uf):
     saida, sem = {}, []
     try:
         with open(os.path.join(PASTA, "municipios.json"), encoding="utf-8") as f:
-            todos = json.load(f)["municipios"]
+            todos = [m for m in json.load(f)["municipios"] if m[2] == uf]
     except Exception:
         return {}
+    exatos = {}
     for ibge, nome, sigla in todos:
-        if sigla != uf:
-            continue
-        cod = por_nome.get(chave(nome))
+        cod = por_nome.get(chave(nome)) or por_nome.get(chave(re.sub(r"\s*\(.*\)", "", nome)))
+        if cod:
+            exatos[ibge] = cod
+    usados = set(exatos.values())
+    livres = [k for k, v in por_nome.items() if v not in usados]
+    for ibge, nome, sigla in todos:
+        cod = exatos.get(ibge)
+        if not cod:   # grafias diferentes (Brodowski/Brodosqui…), só entre os nomes que sobraram
+            parecido = difflib.get_close_matches(chave(nome), livres, n=1, cutoff=0.75)
+            cod = por_nome[parecido[0]] if parecido else None
         if cod:
             saida[ibge] = cod
         else:
