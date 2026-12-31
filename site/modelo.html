@@ -943,11 +943,11 @@ if(!/^\/?$/.test(location.pathname)){var s=document.createElement("style");s.tex
   var TITULO0 = document.title;
   /* Índices legais da educação (SIOPE/FNDE): mínimo de 25% em educação e de 70% do Fundeb com os profissionais */
   /* PDDE escola por escola (PDDE Info, FNDE): CNPJ da unidade executora, custeio, capital e último pagamento */
-  function dataBR(t) { var p = (t || "").split("-"); return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : ""; }
+  function dataPagto(t) { var p = (t || "").split("-"); return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : ""; }
   function itensPddeFnde(lista) {
     return lista.map(function (x) {
       var cnpj = x[2] || "", dig = cnpj.replace(/\D/g, "");
-      var l1 = (cnpj ? "CNPJ " + cnpj : "sem unidade executora própria") + (x[6] ? " \u00b7 último pagamento " + dataBR(x[6]) : "");
+      var l1 = (cnpj ? "CNPJ " + cnpj : "sem unidade executora própria") + (x[6] ? " \u00b7 último pagamento " + dataPagto(x[6]) : "");
       var l2 = "custeio " + moeda(x[3]) + " \u00b7 capital " + moeda(x[4]);
       var l3 = x[7] && x[7].length ? "<small>" + escapar(x[7].join(", ")) + "</small>" : "";
       return '<li data-n="' + escapar(normalizar(x[0]) + " " + dig + " " + (x[1] || "")) + '"><span>' + escapar(x[0]) +
